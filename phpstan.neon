@@ -1,0 +1,9 @@
+parameters:
+    level: 9
+    paths:
+        - src
+    treatPhpDocTypesAsCertain: false
+    reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        - '#Call to an undefined method MonkeysLegion\\Logger\\Contracts\\MonkeysLoggerInterface::smartLog\(\)#'
+        - '#Parameter \#1 \$callback of method MonkeysLegion\\Stripe\\Client\\StripeWrapper::handle\(\) expects callable\(\): T, Closure given#'

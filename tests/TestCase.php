@@ -1,56 +1,68 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Tests;
 
-use MonkeysLegion\Logger\Contracts\MonkeysLoggerInterface;
+use MonkeysLegion\DI\Container;
+use MonkeysLegion\DI\Contracts\ContainerInterface;
+use MonkeysLegion\Logger\LoggerInterface;
+use MonkeysLegion\Mlc\Config as MlcConfig;
 use PHPUnit\Framework\TestCase as PHPUnitTestCase;
-use MonkeysLegion\Stripe\Service\ServiceContainer;
 
 abstract class TestCase extends PHPUnitTestCase
 {
-    /** @var ServiceContainer|\PHPUnit\Framework\MockObject\MockObject */
-    protected $mockContainer;
+    protected ContainerInterface $container;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->mockContainer = $this->createMockContainer();
+        $this->container = $this->createContainer();
     }
 
-    protected function createMockContainer(): ServiceContainer
+    /**
+     * Create a mock DI container with test configuration.
+     */
+    protected function createContainer(): ContainerInterface
     {
-        $config = [
-            'secret_key' => $_ENV['STRIPE_SECRET_KEY'] ?? 'sk_test_1234',
-            'test_key' => $_ENV['STRIPE_SECRET_KEY'] ?? 'sk_test_1234',
-            'publishable_key' => $_ENV['STRIPE_PUBLISHABLE_KEY'] ?? 'pk_test_1234',
-            'webhook_secret' => 'whsec_prod_fake',
-            'webhook_secret_test' => 'whsec_test_12345',
-            'api_version' => '2025-04-30',
-            'currency' => 'usd',
-            'currency_limit' => 100000,
-            'webhook_tolerance' => 20,
-            'webhook_default_ttl' => 172800,
-            'timeout' => 5,
-            'webhook_retries' => 2,
-            'max_payload_size' => 128 * 1024,
-            'backoff' => 1,
-        ];
+        $container = new Container();
 
-        $container = $this->getMockBuilder(ServiceContainer::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        // Register test Stripe config as factory closures (Container::set requires callable|object)
+        $container->set('stripe.test_key', fn() => 'sk_test_1234');
+        $container->set('stripe.secret_key', fn() => 'sk_test_1234');
+        $container->set('stripe.publishable_key', fn() => 'pk_test_1234');
+        $container->set('stripe.webhook_secret', fn() => 'whsec_test_secret');
+        $container->set('stripe.webhook_secret_test', fn() => 'whsec_test_secret');
+        $container->set('stripe.webhook_tolerance', fn() => 300);
+        $container->set('stripe.webhook_default_ttl', fn() => 172800);
+        $container->set('stripe.mode', fn() => 'test');
 
-        $container->method('getConfig')
-            ->willReturnCallback(fn($key) => $config[$key] ?? null);
+        // Register MLC Config with test stripe values
+        $container->set(MlcConfig::class, fn() => new MlcConfig([
+            'stripe' => [
+                'timeout' => 5,
+                'webhook_retries' => 2,
+                'backoff' => 1,
+                'max_payload_size' => 131072,
+                'webhook_tolerance' => 300,
+                'webhook_default_ttl' => 172800,
+            ],
+        ]));
 
         return $container;
     }
 
-    protected function createMockLogger(): MonkeysLoggerInterface
+    /**
+     * Create a mock logger for testing.
+     */
+    protected function createMockLogger(): LoggerInterface
     {
-        return $this->getMockBuilder(MonkeysLoggerInterface::class)->getMock();
+        return $this->getMockBuilder(LoggerInterface::class)->getMock();
     }
 
+    /**
+     * Get a test webhook payload.
+     */
     protected function getTestWebhookPayload(): string
     {
         return json_encode([
@@ -64,13 +76,16 @@ abstract class TestCase extends PHPUnitTestCase
                     'object' => 'charge',
                     'amount' => 2000,
                     'currency' => 'usd',
-                ]
+                ],
             ],
             'type' => 'charge.succeeded',
             'livemode' => false,
         ], JSON_THROW_ON_ERROR);
     }
 
+    /**
+     * Generate a test signature header.
+     */
     protected function getTestSignatureHeader(string $payload, string $secret): string
     {
         $timestamp = time();

@@ -1,8 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Client;
 
-use MonkeysLegion\Logger\Contracts\MonkeysLoggerInterface;
+use MonkeysLegion\Logger\Handler\NullHandler;
+use MonkeysLegion\Logger\Logger;
+use MonkeysLegion\Logger\LoggerInterface;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
 use RuntimeException;
@@ -12,16 +16,19 @@ abstract class StripeWrapper
     protected ?StripeClient $stripe;
     protected array $stripeClients;
     protected bool $test_mode = true;
-    private ?MonkeysLoggerInterface $logger;
+    private LoggerInterface $logger;
 
-    public function __construct(array $stripeClients = [], bool $test_mode = true, ?MonkeysLoggerInterface $logger = null)
+    /**
+     * @param array<int, StripeClient> $stripeClients
+     */
+    public function __construct(array $stripeClients = [], bool $test_mode = true, ?LoggerInterface $logger = null)
     {
         $this->stripeClients = $stripeClients;
         $this->setTestMode($test_mode);
-        $this->logger = $logger;
+        $this->logger = $logger ?? new Logger(handlers: [new NullHandler()]);
     }
 
-    public function setLogger(MonkeysLoggerInterface $logger): void
+    public function setLogger(LoggerInterface $logger): void
     {
         $this->logger = $logger;
     }
@@ -44,7 +51,6 @@ abstract class StripeWrapper
         if (isset($this->stripeClients[(int)$this->test_mode])) {
             $this->stripe = $this->stripeClients[(int)$this->test_mode];
         } else {
-            // Optional: reset $stripe to null if no client is defined
             $this->stripe = null;
         }
     }
@@ -54,12 +60,12 @@ abstract class StripeWrapper
      * @param callable(): T $callback
      * @return T
      */
-    protected function handle(callable $callback)
+    protected function handle(callable $callback): mixed
     {
         try {
             return $callback();
         } catch (ApiErrorException $e) {
-            $this->logger?->error("Stripe API error: " . $e->getMessage(), [
+            $this->logger->error("Stripe API error: " . $e->getMessage(), [
                 'code' => $e->getCode(),
                 'type' => $e->getError()->type ?? null,
                 'param' => $e->getError()->param ?? null,
@@ -70,10 +76,10 @@ abstract class StripeWrapper
     }
 
     /**
-     * Validates required parameters
-     * 
-     * @param array $params Parameters to validate
-     * @param array $required Required parameter names
+     * Validates required parameters.
+     *
+     * @param array<string, mixed> $params Parameters to validate
+     * @param list<string> $required Required parameter names
      * @throws \InvalidArgumentException
      */
     protected function validateRequired(array $params, array $required): void
@@ -86,10 +92,10 @@ abstract class StripeWrapper
     }
 
     /**
-     * Validates that at least one of the parameters is set
-     * 
-     * @param array $params Parameters to validate
-     * @param array $oneOf One of these parameter names must be set
+     * Validates that at least one of the parameters is set.
+     *
+     * @param array<string, mixed> $params Parameters to validate
+     * @param list<string> $oneOf One of these parameter names must be set
      * @throws \InvalidArgumentException
      */
     protected function validateOneOf(array $params, array $oneOf): void

@@ -1,15 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Storage\Stores;
 
-use MonkeysLegion\Database\SQLite\Connection;
-use MonkeysLegion\Query\QueryBuilder;
+use MonkeysLegion\Database\Config\{DatabaseConfig, DsnConfig};
+use MonkeysLegion\Database\Connection\Connection;
+use MonkeysLegion\Database\Types\DatabaseDriver;
 use MonkeysLegion\Stripe\Interface\IdempotencyStoreInterface;
-use PDO;
 
 class SQLiteStore extends AbstractStore implements IdempotencyStoreInterface
 {
     /**
+     * @param string $tableName Table name for idempotency storage
      * @param string|null $filePath Path to SQLite file. Use ':memory:' for in-memory DB.
      *                              Use 'shared' for shared in-memory cache.
      */
@@ -26,13 +29,20 @@ class SQLiteStore extends AbstractStore implements IdempotencyStoreInterface
             $dsn = 'sqlite:' . $filePath;
         }
 
-        $this->queryBuilder = new QueryBuilder(new Connection([
-            'dsn' => $dsn,
-            'options' => [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            ],
-        ]));
+        // Create a connection using the new Database package
+        $config = new DatabaseConfig(
+            name: 'stripe_idempotency',
+            driver: DatabaseDriver::SQLite,
+            dsn: new DsnConfig(
+                driver: DatabaseDriver::SQLite,
+                file: $filePath ?? ':memory:',
+            ),
+            username: null,
+            password: null,
+        );
+
+        $this->connection = new Connection($config);
+        $this->connection->connect();
 
         $this->tableName = $tableName;
         $this->createTable();
@@ -40,77 +50,79 @@ class SQLiteStore extends AbstractStore implements IdempotencyStoreInterface
 
     public function isProcessed(string $eventId): bool
     {
-        $result = $this->queryBuilder
-            ->select()
-            ->from($this->tableName)
-            ->where('event_id', '=', $eventId)
-            ->andWhere('expiry', 'IS', null)
-            ->orWhere('expiry', '>', date('Y-m-d H:i:s'))
-            ->fetch();
+        $stmt = $this->connection->query(
+            "SELECT * FROM `{$this->tableName}` WHERE `event_id` = :event_id AND (`expiry` IS NULL OR `expiry` > :now)",
+            [':event_id' => $eventId, ':now' => date('Y-m-d H:i:s')]
+        );
 
-        return $result !== false;
+        return $stmt->fetch() !== false;
     }
 
     public function markAsProcessed(string $eventId, ?int $ttl = null, array $eventData = []): void
     {
         $expiry = $ttl ? date('Y-m-d H:i:s', time() + $ttl) : null;
+        $data = json_encode($eventData, JSON_THROW_ON_ERROR);
 
-        $data = [
-            'event_id' => $eventId,
-            'processed_at' => date('Y-m-d H:i:s'),
-            'expiry' => $expiry,
-            'data' => json_encode($eventData, JSON_THROW_ON_ERROR),
-        ];
-
+        // Try insert first, then update if it fails (duplicate key)
         try {
-            $this->queryBuilder->insert($this->tableName, $data);
-        } catch (\Exception $e) {
-            $this->queryBuilder
-                ->update($this->tableName, $data)
-                ->where('event_id', '=', $eventId)
-                ->execute();
+            $this->connection->execute(
+                "INSERT INTO `{$this->tableName}` (`event_id`, `data`, `expiry`, `processed_at`)
+                 VALUES (:event_id, :data, :expiry, :processed_at)",
+                [
+                    ':event_id' => $eventId,
+                    ':data' => $data,
+                    ':expiry' => $expiry,
+                    ':processed_at' => date('Y-m-d H:i:s'),
+                ]
+            );
+        } catch (\Throwable) {
+            // Duplicate key — update instead
+            $this->connection->execute(
+                "UPDATE `{$this->tableName}`
+                 SET `data` = :data, `expiry` = :expiry, `processed_at` = :processed_at
+                 WHERE `event_id` = :event_id",
+                [
+                    ':event_id' => $eventId,
+                    ':data' => $data,
+                    ':expiry' => $expiry,
+                    ':processed_at' => date('Y-m-d H:i:s'),
+                ]
+            );
         }
     }
 
     public function removeEvent(string $eventId): void
     {
-        $this->queryBuilder
-            ->delete($this->tableName)
-            ->where('event_id', '=', $eventId)
-            ->execute();
+        $this->connection->execute(
+            "DELETE FROM `{$this->tableName}` WHERE `event_id` = :event_id",
+            [':event_id' => $eventId]
+        );
     }
 
     public function clearAll(): void
     {
-        $this->queryBuilder
-            ->delete($this->tableName)
-            ->execute();
+        $this->connection->execute("DELETE FROM `{$this->tableName}`");
     }
 
     public function cleanupExpired(): void
     {
-        $this->queryBuilder
-            ->delete($this->tableName)
-            ->where('expiry', 'IS NOT', null)
-            ->andWhere('expiry', '<', date('Y-m-d H:i:s'))
-            ->execute();
+        $this->connection->execute(
+            "DELETE FROM `{$this->tableName}` WHERE `expiry` IS NOT NULL AND `expiry` < :now",
+            [':now' => date('Y-m-d H:i:s')]
+        );
     }
 
     public function getAllEvents(): array
     {
-        $rows = $this->queryBuilder
-            ->select(['data'])
-            ->from($this->tableName)
-            ->whereNotNull('data')
-            ->fetchAll();
+        $stmt = $this->connection->query(
+            "SELECT `data` FROM `{$this->tableName}` WHERE `data` IS NOT NULL"
+        );
 
         $events = [];
-        foreach ($rows as $row) {
-            if (isset($row['data']) && is_string($row['data'])) {
-                $data = json_decode($row['data'], true);
-                if (is_array($data)) {
-                    $events[] = $data;
-                }
+        while ($row = $stmt->fetch()) {
+            $data = is_string($row['data'] ?? null) ? json_decode($row['data'], true) : null;
+            if (is_array($data)) {
+                $events[] = $data;
             }
         }
 

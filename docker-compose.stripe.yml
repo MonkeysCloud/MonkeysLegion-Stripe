@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # Stripe CLI service for webhook testing
+  stripe-cli:
+    image: stripe/stripe-cli:latest
+    command: listen --forward-to host.docker.internal:8000/webhook/stripe
+    environment:
+      - STRIPE_API_KEY=${STRIPE_SECRET_KEY}
+    ports:
+      - "8424:8424"
+    depends_on:
+      - app
+    networks:
+      - stripe-net
+
+  # PHP application server
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=testing
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_TEST_KEY=${STRIPE_TEST_KEY:-${STRIPE_SECRET_KEY}}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+      - STRIPE_WEBHOOK_SECRET_TEST=${STRIPE_WEBHOOK_SECRET_TEST:-${STRIPE_WEBHOOK_SECRET}}
+      - DB_CONNECTION=sqlite
+      - DB_DATABASE=:memory:
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: php -S 0.0.0.0:8000 -t public
+    networks:
+      - stripe-net
+
+networks:
+  stripe-net:
+    driver: bridge

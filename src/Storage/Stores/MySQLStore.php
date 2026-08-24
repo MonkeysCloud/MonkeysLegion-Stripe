@@ -1,16 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Storage\Stores;
 
-use MonkeysLegion\Logger\Contracts\MonkeysLoggerInterface;
-use MonkeysLegion\Query\QueryBuilder;
+use MonkeysLegion\Database\Contracts\ConnectionInterface;
+use MonkeysLegion\Logger\LoggerInterface;
 use MonkeysLegion\Stripe\Interface\IdempotencyStoreInterface;
 
 class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
 {
-    public function __construct(QueryBuilder $queryBuilder, string $tableName = 'idempotency_store', private ?MonkeysLoggerInterface $logger = null)
-    {
-        $this->queryBuilder = $queryBuilder;
+    public function __construct(
+        ConnectionInterface $connection,
+        string $tableName = 'idempotency_store',
+        private readonly ?LoggerInterface $logger = null
+    ) {
+        $this->connection = $connection;
         $this->tableName = $tableName;
         $this->createTable();
     }
@@ -20,16 +25,12 @@ class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
      */
     public function isProcessed(string $eventId): bool
     {
-        $result = $this->queryBuilder
-            ->select()
-            ->from($this->tableName)
-            ->where('event_id', '=', $eventId)
-            ->fetch();
+        $stmt = $this->connection->query(
+            "SELECT * FROM `{$this->tableName}` WHERE `event_id` = :event_id AND (`expiry` IS NULL OR `expiry` > NOW())",
+            [':event_id' => $eventId]
+        );
 
-        if ($result && (!isset($result->expiry) || !is_string($result->expiry) || strtotime($result->expiry) > time())) {
-            return true;
-        }
-        return false;
+        return $stmt->fetch() !== false;
     }
 
     /**
@@ -41,22 +42,28 @@ class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
      */
     public function markAsProcessed(string $eventId, ?int $ttl = null, array $eventData = []): void
     {
-        $expiry = $ttl ? time() + $ttl : null;
-        $expiry = $expiry ? date('Y-m-d H:i:s', $expiry) : null;
-        $eventRow = [
-            'event_id' => $eventId,
-            'processed_at' => date('Y-m-d H:i:s', time()),
-            'expiry' => $expiry,
-            'data' => json_encode($eventData, JSON_THROW_ON_ERROR)
+        $expiry = $ttl ? date('Y-m-d H:i:s', time() + $ttl) : null;
+        $data = json_encode($eventData, JSON_THROW_ON_ERROR);
+
+        $sql = "INSERT INTO `{$this->tableName}` (`event_id`, `data`, `expiry`, `processed_at`)
+                VALUES (:event_id, :data, :expiry, :processed_at)
+                ON DUPLICATE KEY UPDATE
+                    `data` = VALUES(`data`),
+                    `expiry` = VALUES(`expiry`),
+                    `processed_at` = VALUES(`processed_at`)";
+
+        $params = [
+            ':event_id' => $eventId,
+            ':data' => $data,
+            ':expiry' => $expiry,
+            ':processed_at' => date('Y-m-d H:i:s'),
         ];
 
-        $insertId = $this->queryBuilder->insert($this->tableName, $eventRow);
-
-        // Debug: log insert result
-        if (!$insertId) {
-            $this->logger?->error("Failed to insert event into idempotency_store: ", $eventRow);
-        } else {
-            $this->logger?->info("Inserted event into idempotency_store with ID: $insertId and event_id: $eventId");
+        try {
+            $this->connection->execute($sql, $params);
+            $this->logger?->info("Inserted event into idempotency_store with event_id: {$eventId}");
+        } catch (\Throwable $e) {
+            $this->logger?->error("Failed to insert event into idempotency_store: " . $e->getMessage());
         }
     }
 
@@ -65,10 +72,10 @@ class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
      */
     public function removeEvent(string $eventId): void
     {
-        $this->queryBuilder
-            ->delete($this->tableName)
-            ->where('event_id', '=', $eventId)
-            ->execute();
+        $this->connection->execute(
+            "DELETE FROM `{$this->tableName}` WHERE `event_id` = :event_id",
+            [':event_id' => $eventId]
+        );
     }
 
     /**
@@ -76,9 +83,7 @@ class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
      */
     public function clearAll(): void
     {
-        $this->queryBuilder
-            ->delete($this->tableName)
-            ->execute();
+        $this->connection->execute("DELETE FROM `{$this->tableName}`");
     }
 
     /**
@@ -86,11 +91,9 @@ class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
      */
     public function cleanupExpired(): void
     {
-        $now = time();
-        $this->queryBuilder
-            ->delete($this->tableName)
-            ->where('expiry', '<', $now)
-            ->execute();
+        $this->connection->execute(
+            "DELETE FROM `{$this->tableName}` WHERE `expiry` IS NOT NULL AND `expiry` < NOW()"
+        );
     }
 
     /**
@@ -100,20 +103,18 @@ class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
      */
     public function getAllEvents(): array
     {
-        $rows = $this->queryBuilder
-            ->select()
-            ->from($this->tableName)
-            ->fetchAll();
+        $stmt = $this->connection->query(
+            "SELECT `data` FROM `{$this->tableName}` WHERE `data` IS NOT NULL"
+        );
 
         $events = [];
-        foreach ($rows as $row) {
-            if (is_object($row) && isset($row->data)) {
-                $data = is_string($row->data) ? json_decode($row->data, true) : (array)($row->data ?? []);
-                if (is_array($data)) {
-                    $events[] = $data;
-                }
+        while ($row = $stmt->fetch()) {
+            $data = is_string($row['data'] ?? null) ? json_decode($row['data'], true) : null;
+            if (is_array($data)) {
+                $events[] = $data;
             }
         }
+
         return $events;
     }
 }

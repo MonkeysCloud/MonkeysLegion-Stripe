@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Tests\Integration\Webhook;
 
+use MonkeysLegion\DI\Container;
 use MonkeysLegion\Stripe\Enum\Stages;
 use MonkeysLegion\Stripe\Exceptions\EventAlreadyProcessedException;
 use MonkeysLegion\Stripe\Tests\TestCase;
 use MonkeysLegion\Stripe\Webhook\WebhookController;
 use MonkeysLegion\Stripe\Middleware\WebhookMiddleware;
 use MonkeysLegion\Stripe\Storage\MemoryIdempotencyStore;
-use MonkeysLegion\Stripe\Service\ServiceContainer;
 use MonkeysLegion\Stripe\Storage\Stores\SQLiteStore;
 
 class WebhookProcessingTest extends TestCase
@@ -35,22 +37,20 @@ class WebhookProcessingTest extends TestCase
         $idempotencyStore->setStore($store);
 
         // Create config container
-        $container = ServiceContainer::getInstance();
-        $container->setConfig([
-            'webhook_secret_test' => $this->webhookSecret,
-            'webhook_secret' => 'whsec_live_fake',
-            'timeout' => 2, // Short timeout for testing
-            'webhook_retries' => 1,
-            'webhook_tolerance' => 300,
-            'max_payload_size' => 128 * 1024,
-            'backoff' => 1
-        ], 'stripe');
+        $container = new Container();
+        $container->set('stripe.webhook_secret_test', $this->webhookSecret);
+        $container->set('stripe.webhook_secret', 'whsec_live_fake');
+        $container->set('stripe.timeout', 2);
+        $container->set('stripe.webhook_retries', 1);
+        $container->set('stripe.webhook_tolerance', 300);
+        $container->set('stripe.max_payload_size', 131072);
+        $container->set('stripe.backoff', 1);
 
         // Create middleware with real components
         $webhookMiddleware = new WebhookMiddleware(
             [
                 'webhook_secret_test' => $this->webhookSecret,
-                'webhook_secret' => 'whsec_live_fake'
+                'webhook_secret' => 'whsec_live_fake',
             ],
             300,
             $idempotencyStore,
@@ -103,7 +103,7 @@ class WebhookProcessingTest extends TestCase
         } catch (\Exception $e) {
             // If this is a signature verification exception, it's expected
             // since we're not using real Stripe events
-            if (strpos($e->getMessage(), 'signature verification') !== false) {
+            if (str_contains($e->getMessage(), 'signature verification')) {
                 $this->markTestSkipped('Signature verification failed as expected in simulated test');
             } else {
                 throw $e; // Re-throw unexpected exceptions

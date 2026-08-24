@@ -1,0 +1,31 @@
+# Roadmap
+
+## Completed
+
+- ✅ **Payment Intents** — Create, retrieve, confirm, cancel, capture, refund, list, update, search
+- ✅ **Checkout Sessions** — Create, retrieve, list, expire, get URL, validate
+- ✅ **Subscriptions** — Create, retrieve, update, cancel, list, resume, search
+- ✅ **Products** — Create, retrieve, update, delete, list, search
+- ✅ **Setup Intents** — Create, retrieve, confirm, cancel, list, update, validate
+- ✅ **Webhook Processing** — Signature verification, idempotency, retry logic
+- ✅ **DI Integration** — Service provider with `getDefinitions()` pattern
+- ✅ **MLC Configuration** — Environment variable support via MLC format
+- ✅ **Database Storage** — Idempotency store with MySQL, SQLite, InMemory backends
+
+## Planned
+
+- **Customers API** — CRUD operations for Stripe customers
+- **Payment Methods** — Attach, detach, list, update payment methods
+- **Invoices** — Create, retrieve, finalize, pay, void invoices
+- **Coupons & Discounts** — Create and manage promotional codes
+- **Payouts** — Manage payouts to connected accounts
+- **Connect** — Multi-party payments with Stripe Connect
+- **Webhook Events** — Event types enum and typed handlers
+- **Idempotency Keys** — Generate and manage idempotency keys for API requests
+- **Rate Limiting** — Built-in rate limiting for Stripe API calls
+- **Logging** — Structured logging for all Stripe API interactions
+- **Metrics** — Track API call success rates, latency, error rates
+- **CLI Commands** — Artisan-style commands for key management and webhook testing
+- **Event Dispatcher** — Fire events for payment success, failure, subscription changes
+- **Multi-Currency** — Enhanced multi-currency support with automatic conversion
+- **Webhooks Dashboard** — Admin UI for webhook event history and retry management

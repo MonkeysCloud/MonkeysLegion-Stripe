@@ -3,6 +3,7 @@
 
 # Build / distribution artifacts
 /build/
+/.build/
 /dist/
 /*.phar
 
@@ -27,16 +28,19 @@
 
 # PHPUnit and test artifacts
 /phpunit.xml
-/.phpunit.cache
+/phpunit.result.cache
+/.phpunit.cache/
+/.php-cs-fixer.cache
 
 # OS-specific files
 .DS_Store
 Thumbs.db
-phpunit.xml.backup
-phpunit.xml.bak
 
-# Composer Lock
+# Composer Lock (for libraries)
 /composer.lock
 
-#coverage reports
+# Database files
+/database/*.db
+
+# Coverage reports
 tests/coverage/*
