@@ -14,6 +14,7 @@ use MonkeysLegion\Logger\LoggerInterface;
 use MonkeysLegion\Mlc\Config as MlcConfig;
 use MonkeysLegion\Stripe\Client\{
     CheckoutSession,
+    Customer,
     Product,
     SetupIntentService,
     StripeGateway,
@@ -22,6 +23,7 @@ use MonkeysLegion\Stripe\Client\{
 use MonkeysLegion\Stripe\Enum\Stages;
 use MonkeysLegion\Stripe\Interface\{
     CheckoutSessionInterface,
+    CustomerInterface,
     ProdcutInterface,
     SetupIntentServiceInterface,
     StripeGatewayInterface,
@@ -146,12 +148,21 @@ final class StripeServiceProvider extends AbstractServiceProvider
                 return new Product($clients, true, $logger);
             },
 
+            // ── Customer ──────────────────────────────────────────
+            Customer::class => static function (ContainerInterface $c): Customer {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+
+                return new Customer($clients, true, $logger);
+            },
+
             // ── Interface Bindings ─────────────────────────────────
             StripeGatewayInterface::class => StripeGateway::class,
             CheckoutSessionInterface::class => CheckoutSession::class,
             SubscriptionInterface::class => Subscription::class,
             SetupIntentServiceInterface::class => SetupIntentService::class,
             ProdcutInterface::class => Product::class,
+            CustomerInterface::class => Customer::class,
         ];
     }
 
@@ -179,11 +190,13 @@ final class StripeServiceProvider extends AbstractServiceProvider
             CheckoutSession::class,
             Subscription::class,
             Product::class,
+            Customer::class,
             StripeGatewayInterface::class,
             CheckoutSessionInterface::class,
             SubscriptionInterface::class,
             SetupIntentServiceInterface::class,
             ProdcutInterface::class,
+            CustomerInterface::class,
         ];
     }
 

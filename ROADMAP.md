@@ -7,6 +7,7 @@
 - ✅ **Subscriptions** — Create, retrieve, update, cancel, list, resume, search
 - ✅ **Products** — Create, retrieve, update, delete, list, search
 - ✅ **Setup Intents** — Create, retrieve, confirm, cancel, list, update, validate
+- ✅ **Customers** — Create, retrieve, update, delete, list, search, list payment methods
 - ✅ **Webhook Processing** — Signature verification, idempotency, retry logic
 - ✅ **DI Integration** — Service provider with `getDefinitions()` pattern
 - ✅ **MLC Configuration** — Environment variable support via MLC format
@@ -14,7 +15,6 @@
 
 ## Planned
 
-- **Customers API** — CRUD operations for Stripe customers
 - **Payment Methods** — Attach, detach, list, update payment methods
 - **Invoices** — Create, retrieve, finalize, pay, void invoices
 - **Coupons & Discounts** — Create and manage promotional codes
