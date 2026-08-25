@@ -7,6 +7,8 @@ namespace MonkeysLegion\Stripe\Client;
 use MonkeysLegion\Logger\Handler\NullHandler;
 use MonkeysLegion\Logger\Logger;
 use MonkeysLegion\Logger\LoggerInterface;
+use MonkeysLegion\Stripe\Logging\StripeLogger;
+use MonkeysLegion\Stripe\Logging\StripeMetrics;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
 use RuntimeException;
@@ -17,25 +19,44 @@ abstract class StripeWrapper
     protected array $stripeClients;
     protected bool $test_mode = true;
     private LoggerInterface $logger;
+    protected StripeLogger $stripeLogger;
+    protected ?StripeMetrics $metrics;
 
     /**
      * @param array<int, StripeClient> $stripeClients
      */
-    public function __construct(array $stripeClients = [], bool $test_mode = true, ?LoggerInterface $logger = null)
-    {
+    public function __construct(
+        array $stripeClients = [],
+        bool $test_mode = true,
+        ?LoggerInterface $logger = null,
+        ?StripeMetrics $metrics = null,
+    ) {
         $this->stripeClients = $stripeClients;
         $this->setTestMode($test_mode);
         $this->logger = $logger ?? new Logger(handlers: [new NullHandler()]);
+        $this->stripeLogger = new StripeLogger($this->logger);
+        $this->metrics = $metrics;
     }
 
     public function setLogger(LoggerInterface $logger): void
     {
         $this->logger = $logger;
+        $this->stripeLogger = new StripeLogger($logger);
+    }
+
+    public function setMetrics(?StripeMetrics $metrics): void
+    {
+        $this->metrics = $metrics;
     }
 
     public function getStripeClient(): ?StripeClient
     {
         return $this->stripe;
+    }
+
+    public function getStripeLogger(): StripeLogger
+    {
+        return $this->stripeLogger;
     }
 
     /**
@@ -56,21 +77,64 @@ abstract class StripeWrapper
     }
 
     /**
+     * Execute a Stripe API call with logging and metrics.
+     *
      * @template T
+     * @param string $resource Stripe resource name (e.g., 'paymentIntents')
+     * @param string $operation Operation name (e.g., 'create', 'retrieve')
      * @param callable(): T $callback
+     * @param array<string, mixed> $params Parameters to log (sanitized automatically)
      * @return T
      */
-    protected function handle(callable $callback): mixed
-    {
+    protected function handle(
+        callable $callback,
+        string $resource = 'unknown',
+        string $operation = 'unknown',
+        array $params = [],
+    ): mixed {
+        $mode = $this->test_mode ? 'test' : 'live';
+        $startTime = microtime(true);
+
+        $this->stripeLogger->logApiCall($resource, $operation, $params, $mode);
+
         try {
-            return $callback();
+            $result = $callback();
+            $latencyMs = (microtime(true) - $startTime) * 1000;
+
+            $objectId = null;
+            if (is_object($result) && property_exists($result, 'id')) {
+                $objectId = $result->id;
+            }
+
+            $this->stripeLogger->logApiSuccess($resource, $operation, $objectId, $latencyMs);
+
+            if ($this->metrics !== null) {
+                $this->metrics->record($resource, $operation, $latencyMs, true);
+            }
+
+            return $result;
         } catch (ApiErrorException $e) {
-            $this->logger->error("Stripe API error: " . $e->getMessage(), [
-                'code' => $e->getCode(),
-                'type' => $e->getError()->type ?? null,
-                'param' => $e->getError()->param ?? null,
-                'request_id' => $e->getError()->requestId ?? null,
-            ]);
+            $latencyMs = (microtime(true) - $startTime) * 1000;
+
+            $this->stripeLogger->logApiError(
+                $resource,
+                $operation,
+                $e->getError()->code ?? 'unknown',
+                $latencyMs,
+                $e->getError()->httpStatus ?? null,
+                $e->getError()->requestId ?? null,
+            );
+
+            if ($this->metrics !== null) {
+                $this->metrics->record(
+                    $resource,
+                    $operation,
+                    $latencyMs,
+                    false,
+                    $e->getError()->code ?? null,
+                );
+            }
+
             throw new RuntimeException("Stripe error: " . $e->getMessage(), $e->getCode(), $e);
         }
     }

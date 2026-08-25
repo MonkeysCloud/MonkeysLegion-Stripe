@@ -17,6 +17,6 @@ class ConnectAccountLink extends StripeWrapper implements ConnectAccountLinkInte
             $this->ensureStripeClient();
 
             return $this->stripe->accountLinks->create($params);
-        });
+        }, 'accountLinks', 'create', $params);
     }
 }

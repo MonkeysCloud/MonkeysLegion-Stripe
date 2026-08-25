@@ -16,7 +16,7 @@ class Payout extends StripeWrapper implements PayoutInterface
             $this->ensureStripeClient();
 
             return $this->stripe->payouts->create($params ?: null);
-        });
+        }, 'payouts', 'create', $params);
     }
 
     public function retrievePayout(string $payoutId): StripePayout
@@ -25,7 +25,7 @@ class Payout extends StripeWrapper implements PayoutInterface
             $this->ensureStripeClient();
 
             return $this->stripe->payouts->retrieve($payoutId);
-        });
+        }, 'payouts', 'retrieve', ['id' => $payoutId]);
     }
 
     public function updatePayout(string $payoutId, array $params): StripePayout
@@ -34,7 +34,7 @@ class Payout extends StripeWrapper implements PayoutInterface
             $this->ensureStripeClient();
 
             return $this->stripe->payouts->update($payoutId, $params);
-        });
+        }, 'payouts', 'update', array_merge(['id' => $payoutId], $params));
     }
 
     public function listPayouts(array $params = []): Collection
@@ -43,7 +43,7 @@ class Payout extends StripeWrapper implements PayoutInterface
             $this->ensureStripeClient();
 
             return $this->stripe->payouts->all($params ?: null);
-        });
+        }, 'payouts', 'list', $params);
     }
 
     public function cancelPayout(string $payoutId, array $params = []): StripePayout
@@ -52,7 +52,7 @@ class Payout extends StripeWrapper implements PayoutInterface
             $this->ensureStripeClient();
 
             return $this->stripe->payouts->cancel($payoutId, $params ?: null);
-        });
+        }, 'payouts', 'cancel', array_merge(['id' => $payoutId], $params));
     }
 
     public function reversePayout(string $payoutId, array $params = []): StripePayout
@@ -61,6 +61,6 @@ class Payout extends StripeWrapper implements PayoutInterface
             $this->ensureStripeClient();
 
             return $this->stripe->payouts->reverse($payoutId, $params ?: null);
-        });
+        }, 'payouts', 'reverse', array_merge(['id' => $payoutId], $params));
     }
 }

@@ -16,7 +16,7 @@ class ConnectApplicationFee extends StripeWrapper implements ConnectApplicationF
             $this->ensureStripeClient();
 
             return $this->stripe->applicationFees->retrieve($feeId);
-        });
+        }, 'applicationFees', 'retrieve', ['id' => $feeId]);
     }
 
     public function listApplicationFees(array $params = []): Collection
@@ -25,6 +25,6 @@ class ConnectApplicationFee extends StripeWrapper implements ConnectApplicationF
             $this->ensureStripeClient();
 
             return $this->stripe->applicationFees->all($params ?: null);
-        });
+        }, 'applicationFees', 'list', $params);
     }
 }

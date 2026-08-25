@@ -9,6 +9,7 @@ use MonkeysLegion\Logger\Logger;
 use MonkeysLegion\Logger\LoggerInterface;
 use MonkeysLegion\Stripe\Interface\WebhookEventHandlerInterface;
 use MonkeysLegion\Stripe\Enum\WebhookEventTypes;
+use MonkeysLegion\Stripe\Logging\StripeLogger;
 use Stripe\Event;
 
 /**
@@ -18,11 +19,13 @@ class WebhookEventDispatcher
 {
     /** @var array<string, list<WebhookEventHandlerInterface>> */
     private array $handlers = [];
+    private StripeLogger $stripeLogger;
 
     public function __construct(
         private ?LoggerInterface $logger = null,
     ) {
         $this->logger ??= new Logger(handlers: [new NullHandler()]);
+        $this->stripeLogger = new StripeLogger($this->logger);
     }
 
     /**
@@ -45,13 +48,13 @@ class WebhookEventDispatcher
      */
     public function dispatch(Event $event): array
     {
-        $eventType = $event->type;
+        $eventType = $event->type ?? '';
+        $eventId = $event->id ?? null;
         $results = [];
 
-        $this->logger->info("WebhookEventDispatcher: Dispatching event", [
-            'event_type' => $eventType,
-            'event_id' => $event->id,
-        ]);
+        if ($eventType !== '') {
+            $this->stripeLogger->logWebhookReceived($eventType, $eventId);
+        }
 
         if (!isset($this->handlers[$eventType])) {
             $this->logger->debug("WebhookEventDispatcher: No handlers registered for event type", [
@@ -61,12 +64,32 @@ class WebhookEventDispatcher
         }
 
         foreach ($this->handlers[$eventType] as $handler) {
+            $handlerClass = get_class($handler);
+            $startTime = microtime(true);
+
             $this->logger->debug("WebhookEventDispatcher: Calling handler", [
-                'handler' => get_class($handler),
+                'handler' => $handlerClass,
                 'event_type' => $eventType,
             ]);
 
-            $results[] = $handler->handle($event);
+            try {
+                $result = $handler->handle($event);
+                $latencyMs = (microtime(true) - $startTime) * 1000;
+
+                $this->stripeLogger->logWebhookProcessed($eventType, $handlerClass, true, $latencyMs);
+                $results[] = $result;
+            } catch (\Throwable $e) {
+                $latencyMs = (microtime(true) - $startTime) * 1000;
+
+                $this->stripeLogger->logWebhookProcessed($eventType, $handlerClass, false, $latencyMs);
+                $this->logger->error("WebhookEventDispatcher: Handler failed", [
+                    'handler' => $handlerClass,
+                    'event_type' => $eventType,
+                    'error' => $e->getMessage(),
+                ]);
+
+                throw $e;
+            }
         }
 
         return $results;

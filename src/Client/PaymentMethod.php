@@ -18,7 +18,7 @@ class PaymentMethod extends StripeWrapper implements PaymentMethodInterface
             $this->ensureStripeClient();
 
             return $this->stripe->paymentMethods->create($params);
-        });
+        }, 'paymentMethods', 'create', $params);
     }
 
     public function retrievePaymentMethod(string $paymentMethodId): StripePaymentMethod
@@ -27,7 +27,7 @@ class PaymentMethod extends StripeWrapper implements PaymentMethodInterface
             $this->ensureStripeClient();
 
             return $this->stripe->paymentMethods->retrieve($paymentMethodId);
-        });
+        }, 'paymentMethods', 'retrieve', ['id' => $paymentMethodId]);
     }
 
     public function updatePaymentMethod(string $paymentMethodId, array $params): StripePaymentMethod
@@ -36,7 +36,7 @@ class PaymentMethod extends StripeWrapper implements PaymentMethodInterface
             $this->ensureStripeClient();
 
             return $this->stripe->paymentMethods->update($paymentMethodId, $params);
-        });
+        }, 'paymentMethods', 'update', array_merge(['id' => $paymentMethodId], $params));
     }
 
     public function listPaymentMethods(array $params = []): Collection
@@ -45,7 +45,7 @@ class PaymentMethod extends StripeWrapper implements PaymentMethodInterface
             $this->ensureStripeClient();
 
             return $this->stripe->paymentMethods->all($params ?: null);
-        });
+        }, 'paymentMethods', 'list', $params);
     }
 
     public function attachPaymentMethod(string $paymentMethodId, array $params): StripePaymentMethod
@@ -56,7 +56,7 @@ class PaymentMethod extends StripeWrapper implements PaymentMethodInterface
             $this->ensureStripeClient();
 
             return $this->stripe->paymentMethods->attach($paymentMethodId, $params);
-        });
+        }, 'paymentMethods', 'attach', array_merge(['id' => $paymentMethodId], $params));
     }
 
     public function detachPaymentMethod(string $paymentMethodId): StripePaymentMethod
@@ -65,6 +65,6 @@ class PaymentMethod extends StripeWrapper implements PaymentMethodInterface
             $this->ensureStripeClient();
 
             return $this->stripe->paymentMethods->detach($paymentMethodId);
-        });
+        }, 'paymentMethods', 'detach', ['id' => $paymentMethodId]);
     }
 }

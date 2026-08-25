@@ -23,7 +23,7 @@ class Customer extends StripeWrapper implements CustomerInterface
             $this->ensureStripeClient();
 
             return $this->stripe->customers->create($params ?: null);
-        });
+        }, 'customers', 'create', $params);
     }
 
     /**
@@ -35,7 +35,7 @@ class Customer extends StripeWrapper implements CustomerInterface
             $this->ensureStripeClient();
 
             return $this->stripe->customers->retrieve($customerId);
-        });
+        }, 'customers', 'retrieve', ['id' => $customerId]);
     }
 
     /**
@@ -47,7 +47,7 @@ class Customer extends StripeWrapper implements CustomerInterface
             $this->ensureStripeClient();
 
             return $this->stripe->customers->update($customerId, $params);
-        });
+        }, 'customers', 'update', array_merge(['id' => $customerId], $params));
     }
 
     /**
@@ -59,7 +59,7 @@ class Customer extends StripeWrapper implements CustomerInterface
             $this->ensureStripeClient();
 
             return $this->stripe->customers->delete($customerId);
-        });
+        }, 'customers', 'delete', ['id' => $customerId]);
     }
 
     /**
@@ -71,7 +71,7 @@ class Customer extends StripeWrapper implements CustomerInterface
             $this->ensureStripeClient();
 
             return $this->stripe->customers->all($params ?: null);
-        });
+        }, 'customers', 'list', $params);
     }
 
     /**
@@ -87,7 +87,7 @@ class Customer extends StripeWrapper implements CustomerInterface
             $this->ensureStripeClient();
 
             return $this->stripe->customers->search($params);
-        });
+        }, 'customers', 'search', $params);
     }
 
     /**
@@ -99,7 +99,7 @@ class Customer extends StripeWrapper implements CustomerInterface
             $this->ensureStripeClient();
 
             return $this->stripe->customers->allPaymentMethods($customerId, $params ?: null);
-        });
+        }, 'customers', 'listPaymentMethods', array_merge(['id' => $customerId], $params));
     }
 
     /**
@@ -114,6 +114,6 @@ class Customer extends StripeWrapper implements CustomerInterface
 
             // A customer is valid if it exists and is not deleted
             return $customer->id !== null && empty($customer->deleted);
-        });
+        }, 'customers', 'retrieve', ['id' => $customerId]);
     }
 }

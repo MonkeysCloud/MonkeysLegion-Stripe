@@ -16,7 +16,7 @@ class Coupon extends StripeWrapper implements CouponInterface
             $this->ensureStripeClient();
 
             return $this->stripe->coupons->create($params ?: null);
-        });
+        }, 'coupons', 'create', $params);
     }
 
     public function retrieveCoupon(string $couponId): StripeCoupon
@@ -25,7 +25,7 @@ class Coupon extends StripeWrapper implements CouponInterface
             $this->ensureStripeClient();
 
             return $this->stripe->coupons->retrieve($couponId);
-        });
+        }, 'coupons', 'retrieve', ['id' => $couponId]);
     }
 
     public function updateCoupon(string $couponId, array $params): StripeCoupon
@@ -34,7 +34,7 @@ class Coupon extends StripeWrapper implements CouponInterface
             $this->ensureStripeClient();
 
             return $this->stripe->coupons->update($couponId, $params);
-        });
+        }, 'coupons', 'update', array_merge(['id' => $couponId], $params));
     }
 
     public function deleteCoupon(string $couponId): StripeCoupon
@@ -43,7 +43,7 @@ class Coupon extends StripeWrapper implements CouponInterface
             $this->ensureStripeClient();
 
             return $this->stripe->coupons->delete($couponId);
-        });
+        }, 'coupons', 'delete', ['id' => $couponId]);
     }
 
     public function listCoupons(array $params = []): Collection
@@ -52,6 +52,6 @@ class Coupon extends StripeWrapper implements CouponInterface
             $this->ensureStripeClient();
 
             return $this->stripe->coupons->all($params ?: null);
-        });
+        }, 'coupons', 'list', $params);
     }
 }

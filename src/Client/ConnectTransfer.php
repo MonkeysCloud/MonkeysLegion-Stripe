@@ -18,7 +18,7 @@ class ConnectTransfer extends StripeWrapper implements ConnectTransferInterface
             $this->ensureStripeClient();
 
             return $this->stripe->transfers->create($params);
-        });
+        }, 'transfers', 'create', $params);
     }
 
     public function retrieveTransfer(string $transferId): Transfer
@@ -27,7 +27,7 @@ class ConnectTransfer extends StripeWrapper implements ConnectTransferInterface
             $this->ensureStripeClient();
 
             return $this->stripe->transfers->retrieve($transferId);
-        });
+        }, 'transfers', 'retrieve', ['id' => $transferId]);
     }
 
     public function updateTransfer(string $transferId, array $params): Transfer
@@ -36,7 +36,7 @@ class ConnectTransfer extends StripeWrapper implements ConnectTransferInterface
             $this->ensureStripeClient();
 
             return $this->stripe->transfers->update($transferId, $params);
-        });
+        }, 'transfers', 'update', array_merge(['id' => $transferId], $params));
     }
 
     public function listTransfers(array $params = []): Collection
@@ -45,6 +45,6 @@ class ConnectTransfer extends StripeWrapper implements ConnectTransferInterface
             $this->ensureStripeClient();
 
             return $this->stripe->transfers->all($params ?: null);
-        });
+        }, 'transfers', 'list', $params);
     }
 }

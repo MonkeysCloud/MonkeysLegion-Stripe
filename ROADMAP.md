@@ -29,9 +29,12 @@
 - ✅ **Idempotency Keys** — Generate, track, and clean up idempotency keys with TTL (database-backed)
 - ✅ **Rate Limiting** — StripeRateLimiter middleware using MonkeysLegion Rate Limit (token bucket & sliding window)
 
+## Completed (v2 continued — logging & metrics)
+
+- ✅ **Logging** — StripeLogger with structured logging for API calls, webhooks, and idempotency events
+- ✅ **Metrics** — StripeMetrics tracking call counts, latency, success/error rates with DB persistence
+
 ## Planned
-- **Logging** — Structured logging for all Stripe API interactions
-- **Metrics** — Track API call success rates, latency, error rates
 - **CLI Commands** — Artisan-style commands for key management and webhook testing
 - **Event Dispatcher** — Fire events for payment success, failure, subscription changes
 - **Multi-Currency** — Enhanced multi-currency support with automatic conversion

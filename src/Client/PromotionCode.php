@@ -18,7 +18,7 @@ class PromotionCode extends StripeWrapper implements PromotionCodeInterface
             $this->ensureStripeClient();
 
             return $this->stripe->promotionCodes->create($params);
-        });
+        }, 'promotionCodes', 'create', $params);
     }
 
     public function retrievePromotionCode(string $promotionCodeId): StripePromotionCode
@@ -27,7 +27,7 @@ class PromotionCode extends StripeWrapper implements PromotionCodeInterface
             $this->ensureStripeClient();
 
             return $this->stripe->promotionCodes->retrieve($promotionCodeId);
-        });
+        }, 'promotionCodes', 'retrieve', ['id' => $promotionCodeId]);
     }
 
     public function updatePromotionCode(string $promotionCodeId, array $params): StripePromotionCode
@@ -36,7 +36,7 @@ class PromotionCode extends StripeWrapper implements PromotionCodeInterface
             $this->ensureStripeClient();
 
             return $this->stripe->promotionCodes->update($promotionCodeId, $params);
-        });
+        }, 'promotionCodes', 'update', array_merge(['id' => $promotionCodeId], $params));
     }
 
     public function listPromotionCodes(array $params = []): Collection
@@ -45,6 +45,6 @@ class PromotionCode extends StripeWrapper implements PromotionCodeInterface
             $this->ensureStripeClient();
 
             return $this->stripe->promotionCodes->all($params ?: null);
-        });
+        }, 'promotionCodes', 'list', $params);
     }
 }

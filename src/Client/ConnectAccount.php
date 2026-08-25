@@ -16,7 +16,7 @@ class ConnectAccount extends StripeWrapper implements ConnectAccountInterface
             $this->ensureStripeClient();
 
             return $this->stripe->accounts->create($params ?: null);
-        });
+        }, 'accounts', 'create', $params);
     }
 
     public function retrieveAccount(string $accountId): Account
@@ -25,7 +25,7 @@ class ConnectAccount extends StripeWrapper implements ConnectAccountInterface
             $this->ensureStripeClient();
 
             return $this->stripe->accounts->retrieve($accountId);
-        });
+        }, 'accounts', 'retrieve', ['id' => $accountId]);
     }
 
     public function updateAccount(string $accountId, array $params): Account
@@ -34,7 +34,7 @@ class ConnectAccount extends StripeWrapper implements ConnectAccountInterface
             $this->ensureStripeClient();
 
             return $this->stripe->accounts->update($accountId, $params);
-        });
+        }, 'accounts', 'update', array_merge(['id' => $accountId], $params));
     }
 
     public function deleteAccount(string $accountId): Account
@@ -43,7 +43,7 @@ class ConnectAccount extends StripeWrapper implements ConnectAccountInterface
             $this->ensureStripeClient();
 
             return $this->stripe->accounts->delete($accountId);
-        });
+        }, 'accounts', 'delete', ['id' => $accountId]);
     }
 
     public function listAccounts(array $params = []): Collection
@@ -52,7 +52,7 @@ class ConnectAccount extends StripeWrapper implements ConnectAccountInterface
             $this->ensureStripeClient();
 
             return $this->stripe->accounts->all($params ?: null);
-        });
+        }, 'accounts', 'list', $params);
     }
 
     public function rejectAccount(string $accountId, array $params): Account
@@ -63,7 +63,7 @@ class ConnectAccount extends StripeWrapper implements ConnectAccountInterface
             $this->ensureStripeClient();
 
             return $this->stripe->accounts->reject($accountId, $params);
-        });
+        }, 'accounts', 'reject', array_merge(['id' => $accountId], $params));
     }
 
     public function createLoginLink(string $accountId): Account
@@ -72,6 +72,6 @@ class ConnectAccount extends StripeWrapper implements ConnectAccountInterface
             $this->ensureStripeClient();
 
             return $this->stripe->accounts->createLoginLink($accountId);
-        });
+        }, 'accounts', 'loginLinks', ['id' => $accountId]);
     }
 }
