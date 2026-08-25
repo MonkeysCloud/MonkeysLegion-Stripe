@@ -8,6 +8,9 @@
 - ✅ **Products** — Create, retrieve, update, delete, list, search
 - ✅ **Setup Intents** — Create, retrieve, confirm, cancel, list, update, validate
 - ✅ **Customers** — Create, retrieve, update, delete, list, search, list payment methods
+- ✅ **Bank Accounts** — Create, retrieve, update, delete, list, verify (via Customer sources)
+- ✅ **Invoices** — Create, retrieve, update, delete, list, search, finalize, pay, void, send, mark uncollectible, preview
+- ✅ **Payment Methods** — Create, retrieve, update, list, attach, detach
 - ✅ **Webhook Processing** — Signature verification, idempotency, retry logic
 - ✅ **DI Integration** — Service provider with `getDefinitions()` pattern
 - ✅ **MLC Configuration** — Environment variable support via MLC format
@@ -15,8 +18,6 @@
 
 ## Planned
 
-- **Payment Methods** — Attach, detach, list, update payment methods
-- **Invoices** — Create, retrieve, finalize, pay, void invoices
 - **Coupons & Discounts** — Create and manage promotional codes
 - **Payouts** — Manage payouts to connected accounts
 - **Connect** — Multi-party payments with Stripe Connect

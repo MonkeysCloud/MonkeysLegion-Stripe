@@ -74,6 +74,22 @@ class WebhookController extends Controller
     }
 
     /**
+     * Set the backoff time in seconds (for testing).
+     */
+    public function setBackoff(int $backoff): void
+    {
+        $this->backoff = $backoff;
+    }
+
+    /**
+     * Set the max retries (for testing).
+     */
+    public function setRetries(int $retries): void
+    {
+        $this->retries = $retries;
+    }
+
+    /**
      * Set the idempotency store.
      */
     public function setIdempotencyStore(MemoryIdempotencyStore $store): void

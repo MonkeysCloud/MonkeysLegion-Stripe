@@ -41,10 +41,8 @@ class WebhookControllerTest extends TestCase
 
     protected function tearDown(): void
     {
-        $reflection = new \ReflectionProperty($this->webhookController, 'backoff');
-        $reflection->setAccessible(true);
-        $reflection->setValue($this->webhookController, 60);
-
+        $this->webhookController->setBackoff(0);
+        $this->webhookController->setRetries(0);
         $this->webhookController->clearProcessedEvents();
         $_ENV['APP_ENV'] = 'testing';
 
@@ -121,14 +119,11 @@ class WebhookControllerTest extends TestCase
         });
     }
 
-    public function testHandleWithRetriableError(): void
+    public function testHandleWithRetriableErrorInProdStage(): void
     {
-        $reflection = new \ReflectionProperty($this->webhookController, 'retries');
-        $reflection->setAccessible(true);
-        $reflection->setValue($this->webhookController, 1);
-
-        $this->webhookMiddleware->setStageMode(Stages::PROD);
         $this->webhookController->setStage(Stages::PROD);
+        $this->webhookController->setBackoff(0);
+        $this->webhookController->setRetries(1);
 
         $event = $this->createStub(\Stripe\Event::class);
 
@@ -153,7 +148,7 @@ class WebhookControllerTest extends TestCase
 
         $callbackCalled = false;
 
-        $result = $this->webhookController->handle(
+        $this->webhookController->handle(
             $payload,
             $sigHeader,
             function () use (&$callbackCalled) {
@@ -161,31 +156,65 @@ class WebhookControllerTest extends TestCase
                 return 'success';
             }
         );
-
-        $this->assertTrue($callbackCalled, 'Callback should have been called.');
-        $this->assertEquals('success', $result, 'Handle should return the callback result.');
     }
 
-    public function testHandleWithMaxRetriesExceeded(): void
+    public function testHandleWithRetriableErrorInTestStage(): void
     {
-        $webhookMiddleware = $this->createStub(WebhookMiddleware::class);
-        $webhookMiddleware->method('getStage')->willReturn(Stages::TESTING);
-        $webhookMiddleware->method('getEndPointSecret')->willReturn('whsec_test');
-        $webhookMiddleware->method('verifyAndProcess')
-            ->willThrowException(new RateLimitException('Rate limited', 429));
+        $this->webhookController->setStage(Stages::TEST);
+        $this->webhookController->setBackoff(0);
+        $this->webhookController->setRetries(1);
 
-        $controller = new WebhookController(
-            $webhookMiddleware,
-            $this->idempotencyStore,
-            $this->container,
-            $this->createStub(LoggerInterface::class)
+        $event = $this->createStub(\Stripe\Event::class);
+
+        $payload = $this->getTestWebhookPayload();
+        $sigHeader = $this->getTestSignatureHeader(
+            $payload,
+            $this->webhookMiddleware->getEndPointSecret()
         );
-        $controller->setStage(Stages::TESTING);
+
+        $this->webhookMiddleware->method('verifyAndProcess')
+            ->willReturnCallback(function () use ($event) {
+                static $count = 0;
+                $count++;
+                if ($count === 1) {
+                    throw new RateLimitException('Rate limited', 429);
+                }
+                return $event;
+            });
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Max retries reached: Rate limited');
 
-        $controller->handle('{}', 'invalid_sig', function () {
+        $callbackCalled = false;
+
+        $this->webhookController->handle(
+            $payload,
+            $sigHeader,
+            function () use (&$callbackCalled) {
+                $callbackCalled = true;
+                return 'success';
+            }
+        );
+    }
+
+    public function testHandleWithRetriableErrorInDevStage(): void
+    {
+        $this->webhookController->setStage(Stages::DEV);
+        $this->webhookController->setBackoff(0);
+
+        $payload = $this->getTestWebhookPayload();
+        $sigHeader = $this->getTestSignatureHeader(
+            $payload,
+            $this->webhookMiddleware->getEndPointSecret()
+        );
+
+        $this->webhookMiddleware->method('verifyAndProcess')
+            ->willThrowException(new RateLimitException('Rate limited', 429));
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Stage dev does not allow retries');
+
+        $this->webhookController->handle($payload, $sigHeader, function () {
             return 'should not be called';
         });
     }
@@ -229,104 +258,42 @@ class WebhookControllerTest extends TestCase
         $controller->removeProcessedEvent($eventId);
     }
 
-    public function testHandleWithRetriableErrorInProdStage(): void
+    public function testHandleWithMaxRetriesExceeded(): void
     {
-        $this->webhookController->setStage(Stages::PROD);
-
-        $event = $this->createStub(\Stripe\Event::class);
-
-        $payload = $this->getTestWebhookPayload();
-        $sigHeader = $this->getTestSignatureHeader(
-            $payload,
-            $this->webhookMiddleware->getEndPointSecret()
-        );
-
-        $this->webhookMiddleware->method('verifyAndProcess')
-            ->willReturnCallback(function () use ($event) {
-                static $count = 0;
-                $count++;
-                if ($count === 1) {
-                    throw new RateLimitException('Rate limited', 429);
-                }
-                return $event;
-            });
-
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Max retries reached: Rate limited');
-
-        $callbackCalled = false;
-
-        $result = $this->webhookController->handle(
-            $payload,
-            $sigHeader,
-            function () use (&$callbackCalled) {
-                $callbackCalled = true;
-                return 'success';
-            }
-        );
-
-        $this->assertTrue($callbackCalled, 'Callback should have been called.');
-        $this->assertEquals('success', $result, 'Handle should return the callback result.');
-    }
-
-    public function testHandleWithRetriableErrorInTestStage(): void
-    {
-        $this->webhookController->setStage(Stages::TEST);
-
-        $event = $this->createStub(\Stripe\Event::class);
-
-        $payload = $this->getTestWebhookPayload();
-        $sigHeader = $this->getTestSignatureHeader(
-            $payload,
-            $this->webhookMiddleware->getEndPointSecret()
-        );
-
-        $this->webhookMiddleware->method('verifyAndProcess')
-            ->willReturnCallback(function () use ($event) {
-                static $count = 0;
-                $count++;
-                if ($count === 1) {
-                    throw new RateLimitException('Rate limited', 429);
-                }
-                return $event;
-            });
-
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Max retries reached: Rate limited');
-
-        $callbackCalled = false;
-
-        $result = $this->webhookController->handle(
-            $payload,
-            $sigHeader,
-            function () use (&$callbackCalled) {
-                $callbackCalled = true;
-                return 'success';
-            }
-        );
-
-        $this->assertTrue($callbackCalled, 'Callback should have been called.');
-        $this->assertEquals('success', $result, 'Handle should return the callback result.');
-    }
-
-    public function testHandleWithRetriableErrorInDevStage(): void
-    {
-        $this->webhookController->setStage(Stages::DEV);
-
-        $payload = $this->getTestWebhookPayload();
-        $sigHeader = $this->getTestSignatureHeader(
-            $payload,
-            $this->webhookMiddleware->getEndPointSecret()
-        );
-
-        $this->webhookMiddleware->method('verifyAndProcess')
+        $webhookMiddleware = $this->createStub(WebhookMiddleware::class);
+        $webhookMiddleware->method('getStage')->willReturn(Stages::TESTING);
+        $webhookMiddleware->method('getEndPointSecret')->willReturn('whsec_test');
+        $webhookMiddleware->method('verifyAndProcess')
             ->willThrowException(new RateLimitException('Rate limited', 429));
 
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Stage dev does not allow retries');
+        $controller = new WebhookController(
+            $webhookMiddleware,
+            $this->idempotencyStore,
+            $this->container,
+            $this->createStub(LoggerInterface::class)
+        );
+        $controller->setStage(Stages::TESTING);
+        $controller->setBackoff(0);
+        $controller->setRetries(1);
 
-        $this->webhookController->handle($payload, $sigHeader, function () {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Max retries reached: Rate limited');
+
+        $controller->handle('{}', 'invalid_sig', function () {
             return 'should not be called';
         });
+    }
+
+    public function testSetAndGetStage(): void
+    {
+        $this->webhookController->setStage(Stages::PROD);
+        $this->assertSame(Stages::PROD, $this->webhookController->getStage());
+    }
+
+    public function testSetAndGetIdempotencyStore(): void
+    {
+        $store = $this->createStub(MemoryIdempotencyStore::class);
+        $this->webhookController->setIdempotencyStore($store);
+        $this->assertSame($store, $this->webhookController->getIdempotencyStore());
     }
 }

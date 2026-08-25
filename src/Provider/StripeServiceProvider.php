@@ -13,8 +13,11 @@ use MonkeysLegion\Logger\Logger;
 use MonkeysLegion\Logger\LoggerInterface;
 use MonkeysLegion\Mlc\Config as MlcConfig;
 use MonkeysLegion\Stripe\Client\{
+    BankAccount,
     CheckoutSession,
     Customer,
+    Invoice,
+    PaymentMethod,
     Product,
     SetupIntentService,
     StripeGateway,
@@ -22,8 +25,11 @@ use MonkeysLegion\Stripe\Client\{
 };
 use MonkeysLegion\Stripe\Enum\Stages;
 use MonkeysLegion\Stripe\Interface\{
+    BankAccountInterface,
     CheckoutSessionInterface,
     CustomerInterface,
+    InvoiceInterface,
+    PaymentMethodInterface,
     ProdcutInterface,
     SetupIntentServiceInterface,
     StripeGatewayInterface,
@@ -156,6 +162,30 @@ final class StripeServiceProvider extends AbstractServiceProvider
                 return new Customer($clients, true, $logger);
             },
 
+            // ── Bank Account ───────────────────────────────────────
+            BankAccount::class => static function (ContainerInterface $c): BankAccount {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+
+                return new BankAccount($clients, true, $logger);
+            },
+
+            // ── Invoice ────────────────────────────────────────────
+            Invoice::class => static function (ContainerInterface $c): Invoice {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+
+                return new Invoice($clients, true, $logger);
+            },
+
+            // ── Payment Method ─────────────────────────────────────
+            PaymentMethod::class => static function (ContainerInterface $c): PaymentMethod {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+
+                return new PaymentMethod($clients, true, $logger);
+            },
+
             // ── Interface Bindings ─────────────────────────────────
             StripeGatewayInterface::class => StripeGateway::class,
             CheckoutSessionInterface::class => CheckoutSession::class,
@@ -163,6 +193,9 @@ final class StripeServiceProvider extends AbstractServiceProvider
             SetupIntentServiceInterface::class => SetupIntentService::class,
             ProdcutInterface::class => Product::class,
             CustomerInterface::class => Customer::class,
+            BankAccountInterface::class => BankAccount::class,
+            InvoiceInterface::class => Invoice::class,
+            PaymentMethodInterface::class => PaymentMethod::class,
         ];
     }
 
@@ -191,12 +224,18 @@ final class StripeServiceProvider extends AbstractServiceProvider
             Subscription::class,
             Product::class,
             Customer::class,
+            BankAccount::class,
+            Invoice::class,
+            PaymentMethod::class,
             StripeGatewayInterface::class,
             CheckoutSessionInterface::class,
             SubscriptionInterface::class,
             SetupIntentServiceInterface::class,
             ProdcutInterface::class,
             CustomerInterface::class,
+            BankAccountInterface::class,
+            InvoiceInterface::class,
+            PaymentMethodInterface::class,
         ];
     }
 
