@@ -11,9 +11,9 @@ use MonkeysLegion\Stripe\Event\{ApiErrorEvent, StripeEvent};
 use MonkeysLegion\Stripe\Logging\StripeLogger;
 use MonkeysLegion\Stripe\Logging\StripeMetrics;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use RuntimeException;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
-use RuntimeException;
 
 abstract class StripeWrapper
 {
@@ -103,16 +103,16 @@ abstract class StripeWrapper
         array $params = [],
     ): mixed {
         $mode = $this->test_mode ? 'test' : 'live';
-        $startTime = microtime(true);
+        $startTime = \microtime(true);
 
         $this->stripeLogger->logApiCall($resource, $operation, $params, $mode);
 
         try {
             $result = $callback();
-            $latencyMs = (microtime(true) - $startTime) * 1000;
+            $latencyMs = (\microtime(true) - $startTime) * 1000;
 
             $objectId = null;
-            if (is_object($result) && property_exists($result, 'id')) {
+            if (\is_object($result) && \property_exists($result, 'id')) {
                 $objectId = $result->id;
             }
 
@@ -135,7 +135,7 @@ abstract class StripeWrapper
 
             return $result;
         } catch (ApiErrorException $e) {
-            $latencyMs = (microtime(true) - $startTime) * 1000;
+            $latencyMs = (\microtime(true) - $startTime) * 1000;
 
             $this->stripeLogger->logApiError(
                 $resource,
@@ -167,7 +167,7 @@ abstract class StripeWrapper
                 ));
             }
 
-            throw new RuntimeException("Stripe error: " . $e->getMessage(), $e->getCode(), $e);
+            throw new RuntimeException('Stripe error: ' . $e->getMessage(), $e->getCode(), $e);
         }
     }
 
@@ -201,13 +201,13 @@ abstract class StripeWrapper
                 return;
             }
         }
-        throw new \InvalidArgumentException("At least one of the following parameters is required: " . implode(', ', $oneOf));
+        throw new \InvalidArgumentException('At least one of the following parameters is required: ' . \implode(', ', $oneOf));
     }
 
     protected function ensureStripeClient(): void
     {
         if (!$this->stripe) {
-            throw new \RuntimeException("Stripe client is not initialized.");
+            throw new \RuntimeException('Stripe client is not initialized.');
         }
     }
 }

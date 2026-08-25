@@ -102,7 +102,7 @@ class CurrencyTest extends TestCase
         $this->assertContains('usd', $codes);
         $this->assertContains('eur', $codes);
         $this->assertContains('jpy', $codes);
-        $this->assertGreaterThan(50, count($codes));
+        $this->assertGreaterThan(50, \count($codes));
     }
 
     public function testRoundTripDisplayToAmount(): void

@@ -19,7 +19,7 @@ class BankAccountTest extends TestCase
 
     public function testClassExists(): void
     {
-        $this->assertTrue(class_exists(BankAccount::class));
+        $this->assertTrue(\class_exists(BankAccount::class));
     }
 
     public function testImplementsInterface(): void
@@ -29,32 +29,32 @@ class BankAccountTest extends TestCase
 
     public function testCreateBankAccountMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->bankAccount, 'createBankAccount'));
+        $this->assertTrue(\method_exists($this->bankAccount, 'createBankAccount'));
     }
 
     public function testRetrieveBankAccountMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->bankAccount, 'retrieveBankAccount'));
+        $this->assertTrue(\method_exists($this->bankAccount, 'retrieveBankAccount'));
     }
 
     public function testUpdateBankAccountMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->bankAccount, 'updateBankAccount'));
+        $this->assertTrue(\method_exists($this->bankAccount, 'updateBankAccount'));
     }
 
     public function testDeleteBankAccountMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->bankAccount, 'deleteBankAccount'));
+        $this->assertTrue(\method_exists($this->bankAccount, 'deleteBankAccount'));
     }
 
     public function testListBankAccountsMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->bankAccount, 'listBankAccounts'));
+        $this->assertTrue(\method_exists($this->bankAccount, 'listBankAccounts'));
     }
 
     public function testVerifyBankAccountMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->bankAccount, 'verifyBankAccount'));
+        $this->assertTrue(\method_exists($this->bankAccount, 'verifyBankAccount'));
     }
 
     public function testCreateBankAccountWithoutClientThrows(): void

@@ -19,7 +19,7 @@ class CouponTest extends TestCase
 
     public function testClassExists(): void
     {
-        $this->assertTrue(class_exists(Coupon::class));
+        $this->assertTrue(\class_exists(Coupon::class));
     }
 
     public function testImplementsInterface(): void
@@ -29,27 +29,27 @@ class CouponTest extends TestCase
 
     public function testCreateCouponMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->coupon, 'createCoupon'));
+        $this->assertTrue(\method_exists($this->coupon, 'createCoupon'));
     }
 
     public function testRetrieveCouponMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->coupon, 'retrieveCoupon'));
+        $this->assertTrue(\method_exists($this->coupon, 'retrieveCoupon'));
     }
 
     public function testUpdateCouponMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->coupon, 'updateCoupon'));
+        $this->assertTrue(\method_exists($this->coupon, 'updateCoupon'));
     }
 
     public function testDeleteCouponMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->coupon, 'deleteCoupon'));
+        $this->assertTrue(\method_exists($this->coupon, 'deleteCoupon'));
     }
 
     public function testListCouponsMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->coupon, 'listCoupons'));
+        $this->assertTrue(\method_exists($this->coupon, 'listCoupons'));
     }
 
     public function testCreateCouponWithoutClientThrows(): void

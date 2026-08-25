@@ -39,17 +39,17 @@ class CurrencyConverter
     {
         $this->logger->debug('CurrencyConverter: Fetching exchange rates');
 
-        $ch = curl_init($this->apiUrl);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 10,
-            CURLOPT_HTTPHEADER => ['Accept: application/json'],
+        $ch = \curl_init($this->apiUrl);
+        \curl_setopt_array($ch, [
+            \CURLOPT_RETURNTRANSFER => true,
+            \CURLOPT_TIMEOUT => 10,
+            \CURLOPT_HTTPHEADER => ['Accept: application/json'],
         ]);
 
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $error = curl_error($ch);
-        curl_close($ch);
+        $response = \curl_exec($ch);
+        $httpCode = \curl_getinfo($ch, \CURLINFO_HTTP_CODE);
+        $error = \curl_error($ch);
+        \curl_close($ch);
 
         if ($error) {
             throw new \RuntimeException("CurrencyConverter: cURL error: {$error}");
@@ -59,7 +59,7 @@ class CurrencyConverter
             throw new \RuntimeException("CurrencyConverter: API returned HTTP {$httpCode}");
         }
 
-        $data = json_decode($response, true);
+        $data = \json_decode($response, true);
         if ($data === null || !isset($data['rates'])) {
             throw new \RuntimeException('CurrencyConverter: Invalid API response');
         }
@@ -68,7 +68,7 @@ class CurrencyConverter
         $this->lastFetched = new \DateTimeImmutable();
 
         $this->logger->info('CurrencyConverter: Exchange rates fetched', [
-            'count' => count($this->rates),
+            'count' => \count($this->rates),
         ]);
     }
 
@@ -88,7 +88,7 @@ class CurrencyConverter
      */
     public function needsRefresh(): bool
     {
-        $age = time() - $this->lastFetched->getTimestamp();
+        $age = \time() - $this->lastFetched->getTimestamp();
         return $age > $this->cacheTtlSeconds;
     }
 
@@ -109,16 +109,16 @@ class CurrencyConverter
 
         if (empty($this->rates)) {
             throw new \RuntimeException(
-                'CurrencyConverter: Exchange rates not loaded. Call fetchRates() first.'
+                'CurrencyConverter: Exchange rates not loaded. Call fetchRates() first.',
             );
         }
 
-        $fromCode = strtoupper($from->value);
-        $toCode = strtoupper($to->value);
+        $fromCode = \strtoupper($from->value);
+        $toCode = \strtoupper($to->value);
 
         if (!isset($this->rates[$fromCode]) || !isset($this->rates[$toCode])) {
             throw new \InvalidArgumentException(
-                "CurrencyConverter: Unsupported conversion {$fromCode} → {$toCode}"
+                "CurrencyConverter: Unsupported conversion {$fromCode} → {$toCode}",
             );
         }
 
@@ -127,15 +127,15 @@ class CurrencyConverter
         $toRate = $this->rates[$toCode];
 
         // Step 1: Convert source smallest unit to display amount
-        $fromDivisor = pow(10, $from->decimalPlaces());
+        $fromDivisor = \pow(10, $from->decimalPlaces());
         $displayAmount = $amount / $fromDivisor;
 
         // Step 2: Apply exchange rate (both rates are relative to 1 USD)
         $convertedDisplay = $displayAmount * ($toRate / $fromRate);
 
         // Step 3: Convert display amount to target smallest unit
-        $toDivisor = pow(10, $to->decimalPlaces());
-        return (int) round($convertedDisplay * $toDivisor);
+        $toDivisor = \pow(10, $to->decimalPlaces());
+        return (int) \round($convertedDisplay * $toDivisor);
     }
 
     /**
@@ -164,12 +164,12 @@ class CurrencyConverter
             throw new \RuntimeException('CurrencyConverter: Exchange rates not loaded.');
         }
 
-        $fromCode = strtoupper($from->value);
-        $toCode = strtoupper($to->value);
+        $fromCode = \strtoupper($from->value);
+        $toCode = \strtoupper($to->value);
 
         if (!isset($this->rates[$fromCode]) || !isset($this->rates[$toCode])) {
             throw new \InvalidArgumentException(
-                "CurrencyConverter: No rate available for {$fromCode} → {$toCode}"
+                "CurrencyConverter: No rate available for {$fromCode} → {$toCode}",
             );
         }
 
@@ -185,11 +185,11 @@ class CurrencyConverter
             throw new \RuntimeException('CurrencyConverter: Exchange rates not loaded.');
         }
 
-        $code = strtoupper($currency->value);
+        $code = \strtoupper($currency->value);
 
         if (!isset($this->rates[$code])) {
             throw new \InvalidArgumentException(
-                "CurrencyConverter: No rate available for {$code}"
+                "CurrencyConverter: No rate available for {$code}",
             );
         }
 
@@ -205,8 +205,8 @@ class CurrencyConverter
             return false;
         }
 
-        $fromCode = strtoupper($from->value);
-        $toCode = strtoupper($to->value);
+        $fromCode = \strtoupper($from->value);
+        $toCode = \strtoupper($to->value);
 
         return isset($this->rates[$fromCode], $this->rates[$toCode]);
     }

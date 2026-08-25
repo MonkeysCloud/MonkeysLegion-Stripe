@@ -2,8 +2,8 @@
 
 namespace MonkeysLegion\Stripe\Tests\Unit\Controller;
 
-use MonkeysLegion\Stripe\Tests\TestCase;
 use MonkeysLegion\Stripe\Controller\Controller;
+use MonkeysLegion\Stripe\Tests\TestCase;
 
 class ControllerTest extends TestCase
 {
@@ -14,7 +14,7 @@ class ControllerTest extends TestCase
         parent::setUp();
 
         // Skip tests if pcntl not available
-        if (!function_exists('pcntl_fork')) {
+        if (!\function_exists('pcntl_fork')) {
             $this->markTestSkipped('PCNTL extension not available, skipping timeout tests');
         }
 
@@ -26,8 +26,8 @@ class ControllerTest extends TestCase
         parent::tearDown();
 
         // Kill stray child processes if pcntl is used
-        if (function_exists('pcntl_wait')) {
-            while (pcntl_wait($status, WNOHANG) > 0) {
+        if (\function_exists('pcntl_wait')) {
+            while (\pcntl_wait($status, \WNOHANG) > 0) {
             }
         }
     }
@@ -47,7 +47,7 @@ class ControllerTest extends TestCase
         $this->expectExceptionMessage('Timeout reached while processing');
 
         $this->controller->executeWithTimeout(function () {
-            sleep(3); // Sleep longer than timeout
+            \sleep(3); // Sleep longer than timeout
             return 'should never return';
         }, 1);
     }
@@ -57,7 +57,7 @@ class ControllerTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Test exception');
 
-        $this->controller->executeWithTimeout(function () {
+        $this->controller->executeWithTimeout(function (): void {
             throw new \InvalidArgumentException('Test exception');
         }, 2);
     }
@@ -68,7 +68,7 @@ class ControllerTest extends TestCase
         $this->expectExceptionMessage('Timeout must be > 0');
 
         $this->controller->executeWithTimeout(function () {
-            sleep(1);
+            \sleep(1);
             return 'should never return';
         }, 0);
     }

@@ -47,7 +47,7 @@ class Customer extends StripeWrapper implements CustomerInterface
             $this->ensureStripeClient();
 
             return $this->stripe->customers->update($customerId, $params);
-        }, 'customers', 'update', array_merge(['id' => $customerId], $params));
+        }, 'customers', 'update', \array_merge(['id' => $customerId], $params));
     }
 
     /**
@@ -99,7 +99,7 @@ class Customer extends StripeWrapper implements CustomerInterface
             $this->ensureStripeClient();
 
             return $this->stripe->customers->allPaymentMethods($customerId, $params ?: null);
-        }, 'customers', 'listPaymentMethods', array_merge(['id' => $customerId], $params));
+        }, 'customers', 'listPaymentMethods', \array_merge(['id' => $customerId], $params));
     }
 
     /**

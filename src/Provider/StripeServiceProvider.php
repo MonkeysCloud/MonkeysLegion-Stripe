@@ -50,15 +50,15 @@ use MonkeysLegion\Stripe\Interface\{
     StripeGatewayInterface,
     SubscriptionInterface
 };
+use MonkeysLegion\Stripe\Interface\IdempotencyKeyInterface;
 use MonkeysLegion\Stripe\Logging\StripeLogger;
 use MonkeysLegion\Stripe\Logging\StripeMetrics;
-use MonkeysLegion\Stripe\Middleware\WebhookMiddleware;
 use MonkeysLegion\Stripe\Middleware\StripeRateLimiter;
-use MonkeysLegion\Stripe\Storage\MemoryIdempotencyStore;
+use MonkeysLegion\Stripe\Middleware\WebhookMiddleware;
 use MonkeysLegion\Stripe\Storage\IdempotencyKeyManager;
-use MonkeysLegion\Stripe\Interface\IdempotencyKeyInterface;
-use MonkeysLegion\Stripe\Webhook\WebhookEventDispatcher;
+use MonkeysLegion\Stripe\Storage\MemoryIdempotencyStore;
 use MonkeysLegion\Stripe\Webhook\WebhookController;
+use MonkeysLegion\Stripe\Webhook\WebhookEventDispatcher;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Stripe\StripeClient as StripePhpClient;
 
@@ -123,7 +123,7 @@ final class StripeServiceProvider extends AbstractServiceProvider
                     $tolerance,
                     $store,
                     $ttl,
-                    $stage
+                    $stage,
                 );
             },
 
@@ -467,7 +467,7 @@ final class StripeServiceProvider extends AbstractServiceProvider
             throw new \RuntimeException(
                 'EventDispatcherInterface is not registered in the container. '
                 . 'Please register the MonkeysLegion Events provider (EventProvider) in your application. '
-                . 'Install: composer require monkeyscloud/monkeyslegion-events'
+                . 'Install: composer require monkeyscloud/monkeyslegion-events',
             );
         }
 

@@ -19,7 +19,7 @@ class ConnectTransferTest extends TestCase
 
     public function testClassExists(): void
     {
-        $this->assertTrue(class_exists(ConnectTransfer::class));
+        $this->assertTrue(\class_exists(ConnectTransfer::class));
     }
 
     public function testImplementsInterface(): void
@@ -29,22 +29,22 @@ class ConnectTransferTest extends TestCase
 
     public function testCreateTransferMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->transfer, 'createTransfer'));
+        $this->assertTrue(\method_exists($this->transfer, 'createTransfer'));
     }
 
     public function testRetrieveTransferMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->transfer, 'retrieveTransfer'));
+        $this->assertTrue(\method_exists($this->transfer, 'retrieveTransfer'));
     }
 
     public function testUpdateTransferMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->transfer, 'updateTransfer'));
+        $this->assertTrue(\method_exists($this->transfer, 'updateTransfer'));
     }
 
     public function testListTransfersMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->transfer, 'listTransfers'));
+        $this->assertTrue(\method_exists($this->transfer, 'listTransfers'));
     }
 
     public function testCreateTransferWithoutRequiredParamsThrows(): void

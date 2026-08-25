@@ -19,7 +19,7 @@ class InvoiceTest extends TestCase
 
     public function testClassExists(): void
     {
-        $this->assertTrue(class_exists(Invoice::class));
+        $this->assertTrue(\class_exists(Invoice::class));
     }
 
     public function testImplementsInterface(): void
@@ -29,67 +29,67 @@ class InvoiceTest extends TestCase
 
     public function testCreateInvoiceMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->invoice, 'createInvoice'));
+        $this->assertTrue(\method_exists($this->invoice, 'createInvoice'));
     }
 
     public function testRetrieveInvoiceMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->invoice, 'retrieveInvoice'));
+        $this->assertTrue(\method_exists($this->invoice, 'retrieveInvoice'));
     }
 
     public function testUpdateInvoiceMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->invoice, 'updateInvoice'));
+        $this->assertTrue(\method_exists($this->invoice, 'updateInvoice'));
     }
 
     public function testDeleteInvoiceMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->invoice, 'deleteInvoice'));
+        $this->assertTrue(\method_exists($this->invoice, 'deleteInvoice'));
     }
 
     public function testListInvoicesMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->invoice, 'listInvoices'));
+        $this->assertTrue(\method_exists($this->invoice, 'listInvoices'));
     }
 
     public function testSearchInvoicesMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->invoice, 'searchInvoices'));
+        $this->assertTrue(\method_exists($this->invoice, 'searchInvoices'));
     }
 
     public function testFinalizeInvoiceMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->invoice, 'finalizeInvoice'));
+        $this->assertTrue(\method_exists($this->invoice, 'finalizeInvoice'));
     }
 
     public function testPayInvoiceMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->invoice, 'payInvoice'));
+        $this->assertTrue(\method_exists($this->invoice, 'payInvoice'));
     }
 
     public function testVoidInvoiceMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->invoice, 'voidInvoice'));
+        $this->assertTrue(\method_exists($this->invoice, 'voidInvoice'));
     }
 
     public function testSendInvoiceMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->invoice, 'sendInvoice'));
+        $this->assertTrue(\method_exists($this->invoice, 'sendInvoice'));
     }
 
     public function testMarkUncollectibleMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->invoice, 'markUncollectible'));
+        $this->assertTrue(\method_exists($this->invoice, 'markUncollectible'));
     }
 
     public function testGetInvoiceLinesMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->invoice, 'getInvoiceLines'));
+        $this->assertTrue(\method_exists($this->invoice, 'getInvoiceLines'));
     }
 
     public function testCreateInvoicePreviewMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->invoice, 'createInvoicePreview'));
+        $this->assertTrue(\method_exists($this->invoice, 'createInvoicePreview'));
     }
 
     public function testCreateInvoiceWithoutClientThrows(): void

@@ -19,7 +19,7 @@ class ConnectAccountTest extends TestCase
 
     public function testClassExists(): void
     {
-        $this->assertTrue(class_exists(ConnectAccount::class));
+        $this->assertTrue(\class_exists(ConnectAccount::class));
     }
 
     public function testImplementsInterface(): void
@@ -29,37 +29,37 @@ class ConnectAccountTest extends TestCase
 
     public function testCreateAccountMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->account, 'createAccount'));
+        $this->assertTrue(\method_exists($this->account, 'createAccount'));
     }
 
     public function testRetrieveAccountMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->account, 'retrieveAccount'));
+        $this->assertTrue(\method_exists($this->account, 'retrieveAccount'));
     }
 
     public function testUpdateAccountMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->account, 'updateAccount'));
+        $this->assertTrue(\method_exists($this->account, 'updateAccount'));
     }
 
     public function testDeleteAccountMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->account, 'deleteAccount'));
+        $this->assertTrue(\method_exists($this->account, 'deleteAccount'));
     }
 
     public function testListAccountsMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->account, 'listAccounts'));
+        $this->assertTrue(\method_exists($this->account, 'listAccounts'));
     }
 
     public function testRejectAccountMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->account, 'rejectAccount'));
+        $this->assertTrue(\method_exists($this->account, 'rejectAccount'));
     }
 
     public function testCreateLoginLinkMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->account, 'createLoginLink'));
+        $this->assertTrue(\method_exists($this->account, 'createLoginLink'));
     }
 
     public function testCreateAccountWithoutClientThrows(): void

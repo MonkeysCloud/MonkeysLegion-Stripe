@@ -56,8 +56,8 @@ class WebhookEventTypesTest extends TestCase
         $types = WebhookEventTypes::cases();
 
         foreach ($types as $type) {
-            $parts = explode('.', $type->value);
-            $this->assertGreaterThanOrEqual(2, count($parts), "Event type '{$type->value}' should have at least 2 parts");
+            $parts = \explode('.', $type->value);
+            $this->assertGreaterThanOrEqual(2, \count($parts), "Event type '{$type->value}' should have at least 2 parts");
         }
     }
 

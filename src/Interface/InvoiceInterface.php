@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace MonkeysLegion\Stripe\Interface;
 
 use Stripe\Collection;
-use Stripe\SearchResult;
 use Stripe\Invoice;
+use Stripe\SearchResult;
 
 interface InvoiceInterface
 {

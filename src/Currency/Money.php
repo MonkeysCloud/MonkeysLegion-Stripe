@@ -15,7 +15,8 @@ final class Money
     public function __construct(
         public readonly int $amount,
         public readonly Currency $currency,
-    ) {}
+    ) {
+    }
 
     /**
      * Create Money from a display amount (e.g., 10.00 USD).
@@ -33,7 +34,7 @@ final class Money
      */
     public static function fromStripeAmount(int $amount, string $currencyCode): self
     {
-        $currency = Currency::tryFrom(strtolower($currencyCode));
+        $currency = Currency::tryFrom(\strtolower($currencyCode));
         if ($currency === null) {
             throw new \InvalidArgumentException("Unsupported currency: {$currencyCode}");
         }
@@ -97,7 +98,7 @@ final class Money
     public function multiply(float $factor): self
     {
         return new self(
-            amount: (int) round($this->amount * $factor),
+            amount: (int) \round($this->amount * $factor),
             currency: $this->currency,
         );
     }
@@ -159,7 +160,7 @@ final class Money
     public function abs(): self
     {
         return new self(
-            amount: abs($this->amount),
+            amount: \abs($this->amount),
             currency: $this->currency,
         );
     }
@@ -207,7 +208,7 @@ final class Money
     {
         if ($this->currency !== $other->currency) {
             throw new \InvalidArgumentException(
-                "Cannot operate on different currencies: {$this->currency->value} vs {$other->currency->value}"
+                "Cannot operate on different currencies: {$this->currency->value} vs {$other->currency->value}",
             );
         }
     }

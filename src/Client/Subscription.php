@@ -10,7 +10,7 @@ class Subscription extends StripeWrapper implements SubscriptionInterface
     {
         return $this->handle(function () use ($customerId, $priceId, $options) {
             $this->ensureStripeClient();
-            return $this->stripe->subscriptions->create(array_merge([
+            return $this->stripe->subscriptions->create(\array_merge([
                 'customer' => $customerId,
                 'items' => [['price' => $priceId]],
             ], $options));
@@ -30,7 +30,7 @@ class Subscription extends StripeWrapper implements SubscriptionInterface
         return $this->handle(function () use ($subscriptionId, $params) {
             $this->ensureStripeClient();
             return $this->stripe->subscriptions->update($subscriptionId, $params);
-        }, 'subscriptions', 'update', array_merge(['id' => $subscriptionId], $params));
+        }, 'subscriptions', 'update', \array_merge(['id' => $subscriptionId], $params));
     }
 
     public function cancelSubscription(string $subscriptionId, array $options = []): \Stripe\Subscription
@@ -45,16 +45,16 @@ class Subscription extends StripeWrapper implements SubscriptionInterface
     {
         return $this->handle(function () use ($customerId, $params) {
             $this->ensureStripeClient();
-            return $this->stripe->subscriptions->all(array_merge(['customer' => $customerId], $params));
-        }, 'subscriptions', 'list', array_merge(['customer' => $customerId], $params));
+            return $this->stripe->subscriptions->all(\array_merge(['customer' => $customerId], $params));
+        }, 'subscriptions', 'list', \array_merge(['customer' => $customerId], $params));
     }
 
     public function resumeSubscription(string $subscriptionId, array $params = []): \Stripe\Subscription
     {
         return $this->handle(function () use ($subscriptionId, $params) {
             $this->ensureStripeClient();
-            return $this->stripe->subscriptions->update($subscriptionId, array_merge(['pause_collection' => null], $params));
-        }, 'subscriptions', 'resume', array_merge(['id' => $subscriptionId], $params));
+            return $this->stripe->subscriptions->update($subscriptionId, \array_merge(['pause_collection' => null], $params));
+        }, 'subscriptions', 'resume', \array_merge(['id' => $subscriptionId], $params));
     }
 
     public function searchSubscriptions(array $params): \Stripe\SearchResult

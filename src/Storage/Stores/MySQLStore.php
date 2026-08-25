@@ -13,7 +13,7 @@ class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
     public function __construct(
         ConnectionInterface $connection,
         string $tableName = 'idempotency_store',
-        private readonly ?LoggerInterface $logger = null
+        private readonly ?LoggerInterface $logger = null,
     ) {
         $this->connection = $connection;
         $this->tableName = $tableName;
@@ -27,7 +27,7 @@ class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
     {
         $stmt = $this->connection->query(
             "SELECT * FROM `{$this->tableName}` WHERE `event_id` = :event_id AND (`expiry` IS NULL OR `expiry` > NOW())",
-            [':event_id' => $eventId]
+            [':event_id' => $eventId],
         );
 
         return $stmt->fetch() !== false;
@@ -42,8 +42,8 @@ class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
      */
     public function markAsProcessed(string $eventId, ?int $ttl = null, array $eventData = []): void
     {
-        $expiry = $ttl ? date('Y-m-d H:i:s', time() + $ttl) : null;
-        $data = json_encode($eventData, JSON_THROW_ON_ERROR);
+        $expiry = $ttl ? \date('Y-m-d H:i:s', \time() + $ttl) : null;
+        $data = \json_encode($eventData, \JSON_THROW_ON_ERROR);
 
         $sql = "INSERT INTO `{$this->tableName}` (`event_id`, `data`, `expiry`, `processed_at`)
                 VALUES (:event_id, :data, :expiry, :processed_at)
@@ -56,14 +56,14 @@ class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
             ':event_id' => $eventId,
             ':data' => $data,
             ':expiry' => $expiry,
-            ':processed_at' => date('Y-m-d H:i:s'),
+            ':processed_at' => \date('Y-m-d H:i:s'),
         ];
 
         try {
             $this->connection->execute($sql, $params);
             $this->logger?->info("Inserted event into idempotency_store with event_id: {$eventId}");
         } catch (\Throwable $e) {
-            $this->logger?->error("Failed to insert event into idempotency_store: " . $e->getMessage());
+            $this->logger?->error('Failed to insert event into idempotency_store: ' . $e->getMessage());
         }
     }
 
@@ -74,7 +74,7 @@ class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
     {
         $this->connection->execute(
             "DELETE FROM `{$this->tableName}` WHERE `event_id` = :event_id",
-            [':event_id' => $eventId]
+            [':event_id' => $eventId],
         );
     }
 
@@ -92,7 +92,7 @@ class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
     public function cleanupExpired(): void
     {
         $this->connection->execute(
-            "DELETE FROM `{$this->tableName}` WHERE `expiry` IS NOT NULL AND `expiry` < NOW()"
+            "DELETE FROM `{$this->tableName}` WHERE `expiry` IS NOT NULL AND `expiry` < NOW()",
         );
     }
 
@@ -104,13 +104,13 @@ class MySQLStore extends AbstractStore implements IdempotencyStoreInterface
     public function getAllEvents(): array
     {
         $stmt = $this->connection->query(
-            "SELECT `data` FROM `{$this->tableName}` WHERE `data` IS NOT NULL"
+            "SELECT `data` FROM `{$this->tableName}` WHERE `data` IS NOT NULL",
         );
 
         $events = [];
         while ($row = $stmt->fetch()) {
-            $data = is_string($row['data'] ?? null) ? json_decode($row['data'], true) : null;
-            if (is_array($data)) {
+            $data = \is_string($row['data'] ?? null) ? \json_decode($row['data'], true) : null;
+            if (\is_array($data)) {
                 $events[] = $data;
             }
         }

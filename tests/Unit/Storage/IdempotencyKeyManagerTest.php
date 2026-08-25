@@ -39,7 +39,7 @@ class IdempotencyKeyManagerTest extends TestCase
             $keys[] = $this->manager->generateKey();
         }
 
-        $this->assertCount(10, array_unique($keys));
+        $this->assertCount(10, \array_unique($keys));
     }
 
     public function testGetCreateTableSQLReturnsValidSql(): void
@@ -57,7 +57,7 @@ class IdempotencyKeyManagerTest extends TestCase
     {
         $this->assertInstanceOf(
             \MonkeysLegion\Stripe\Interface\IdempotencyKeyInterface::class,
-            $this->manager
+            $this->manager,
         );
     }
 }

@@ -34,7 +34,7 @@ class Payout extends StripeWrapper implements PayoutInterface
             $this->ensureStripeClient();
 
             return $this->stripe->payouts->update($payoutId, $params);
-        }, 'payouts', 'update', array_merge(['id' => $payoutId], $params));
+        }, 'payouts', 'update', \array_merge(['id' => $payoutId], $params));
     }
 
     public function listPayouts(array $params = []): Collection
@@ -52,7 +52,7 @@ class Payout extends StripeWrapper implements PayoutInterface
             $this->ensureStripeClient();
 
             return $this->stripe->payouts->cancel($payoutId, $params ?: null);
-        }, 'payouts', 'cancel', array_merge(['id' => $payoutId], $params));
+        }, 'payouts', 'cancel', \array_merge(['id' => $payoutId], $params));
     }
 
     public function reversePayout(string $payoutId, array $params = []): StripePayout
@@ -61,6 +61,6 @@ class Payout extends StripeWrapper implements PayoutInterface
             $this->ensureStripeClient();
 
             return $this->stripe->payouts->reverse($payoutId, $params ?: null);
-        }, 'payouts', 'reverse', array_merge(['id' => $payoutId], $params));
+        }, 'payouts', 'reverse', \array_merge(['id' => $payoutId], $params));
     }
 }

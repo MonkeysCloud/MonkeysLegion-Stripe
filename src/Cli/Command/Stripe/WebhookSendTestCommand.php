@@ -27,38 +27,38 @@ final class WebhookSendTestCommand extends Command
             ->info("Sending test webhook event: {$eventType}")
             ->print();
 
-        $payload = json_encode([
-            'id' => 'evt_test_' . bin2hex(random_bytes(16)),
+        $payload = \json_encode([
+            'id' => 'evt_test_' . \bin2hex(\random_bytes(16)),
             'object' => 'event',
             'type' => $eventType,
             'livemode' => false,
-            'created' => time(),
+            'created' => \time(),
             'api_version' => '2024-12-18.acacia',
             'data' => [
                 'object' => $this->generateEventObject($eventType),
             ],
         ]);
 
-        $startTime = microtime(true);
+        $startTime = \microtime(true);
 
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => $payload,
-            CURLOPT_HTTPHEADER => [
+        $ch = \curl_init($url);
+        \curl_setopt_array($ch, [
+            \CURLOPT_POST => true,
+            \CURLOPT_POSTFIELDS => $payload,
+            \CURLOPT_HTTPHEADER => [
                 'Content-Type: application/json',
-                'Stripe-Signature: t=' . time() . ',v1=test_signature',
+                'Stripe-Signature: t=' . \time() . ',v1=test_signature',
             ],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 30,
+            \CURLOPT_RETURNTRANSFER => true,
+            \CURLOPT_TIMEOUT => 30,
         ]);
 
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $error = curl_error($ch);
-        curl_close($ch);
+        $response = \curl_exec($ch);
+        $httpCode = \curl_getinfo($ch, \CURLINFO_HTTP_CODE);
+        $error = \curl_error($ch);
+        \curl_close($ch);
 
-        $latencyMs = round((microtime(true) - $startTime) * 1000, 2);
+        $latencyMs = \round((\microtime(true) - $startTime) * 1000, 2);
 
         if ($error) {
             $this->cliLine()
@@ -74,7 +74,7 @@ final class WebhookSendTestCommand extends Command
 
         $this->cliLine()
             ->add('Response: ', 'gray')
-            ->add(substr($response ?? '', 0, 200), 'white')
+            ->add(\substr($response, 0, 200), 'white')
             ->print();
 
         $this->cliLine()
@@ -102,14 +102,14 @@ final class WebhookSendTestCommand extends Command
     {
         return match ($eventType) {
             'payment_intent.succeeded' => [
-                'id' => 'pi_test_' . bin2hex(random_bytes(8)),
+                'id' => 'pi_test_' . \bin2hex(\random_bytes(8)),
                 'object' => 'payment_intent',
                 'amount' => 2000,
                 'currency' => 'usd',
                 'status' => 'succeeded',
             ],
             'payment_intent.payment_failed' => [
-                'id' => 'pi_test_' . bin2hex(random_bytes(8)),
+                'id' => 'pi_test_' . \bin2hex(\random_bytes(8)),
                 'object' => 'payment_intent',
                 'amount' => 2000,
                 'currency' => 'usd',
@@ -120,33 +120,33 @@ final class WebhookSendTestCommand extends Command
                 ],
             ],
             'customer.subscription.created' => [
-                'id' => 'sub_test_' . bin2hex(random_bytes(8)),
+                'id' => 'sub_test_' . \bin2hex(\random_bytes(8)),
                 'object' => 'subscription',
                 'status' => 'active',
-                'customer' => 'cus_test_' . bin2hex(random_bytes(8)),
+                'customer' => 'cus_test_' . \bin2hex(\random_bytes(8)),
             ],
             'customer.subscription.deleted' => [
-                'id' => 'sub_test_' . bin2hex(random_bytes(8)),
+                'id' => 'sub_test_' . \bin2hex(\random_bytes(8)),
                 'object' => 'subscription',
                 'status' => 'canceled',
-                'customer' => 'cus_test_' . bin2hex(random_bytes(8)),
+                'customer' => 'cus_test_' . \bin2hex(\random_bytes(8)),
             ],
             'invoice.paid' => [
-                'id' => 'in_test_' . bin2hex(random_bytes(8)),
+                'id' => 'in_test_' . \bin2hex(\random_bytes(8)),
                 'object' => 'invoice',
                 'status' => 'paid',
                 'amount_paid' => 2000,
-                'customer' => 'cus_test_' . bin2hex(random_bytes(8)),
+                'customer' => 'cus_test_' . \bin2hex(\random_bytes(8)),
             ],
             'invoice.payment_failed' => [
-                'id' => 'in_test_' . bin2hex(random_bytes(8)),
+                'id' => 'in_test_' . \bin2hex(\random_bytes(8)),
                 'object' => 'invoice',
                 'status' => 'open',
                 'amount_due' => 2000,
-                'customer' => 'cus_test_' . bin2hex(random_bytes(8)),
+                'customer' => 'cus_test_' . \bin2hex(\random_bytes(8)),
             ],
             default => [
-                'id' => 'evt_test_' . bin2hex(random_bytes(8)),
+                'id' => 'evt_test_' . \bin2hex(\random_bytes(8)),
                 'object' => 'event',
                 'type' => $eventType,
             ],

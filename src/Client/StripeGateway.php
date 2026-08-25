@@ -3,9 +3,9 @@
 namespace MonkeysLegion\Stripe\Client;
 
 use MonkeysLegion\Stripe\Interface\StripeGatewayInterface;
+use Stripe\Collection;
 use Stripe\PaymentIntent;
 use Stripe\Refund;
-use Stripe\Collection;
 use Stripe\SearchResult;
 
 class StripeGateway extends StripeWrapper implements StripeGatewayInterface
@@ -60,7 +60,7 @@ class StripeGateway extends StripeWrapper implements StripeGatewayInterface
             $this->ensureStripeClient();
             $params = ['payment_intent' => $paymentIntentId];
             if (!empty($options)) {
-                $params = array_merge($params, $options);
+                $params = \array_merge($params, $options);
             }
             return $this->stripe->refunds->create($params);
         }, 'refunds', 'create', ['payment_intent' => $paymentIntentId]);
@@ -79,7 +79,7 @@ class StripeGateway extends StripeWrapper implements StripeGatewayInterface
         return $this->handle(function () use ($paymentIntentId, $params) {
             $this->ensureStripeClient();
             return $this->stripe->paymentIntents->update($paymentIntentId, $params ?: null);
-        }, 'paymentIntents', 'update', array_merge(['id' => $paymentIntentId], $params));
+        }, 'paymentIntents', 'update', \array_merge(['id' => $paymentIntentId], $params));
     }
 
     public function incrementAuthorization(string $paymentIntentId, int $amount): PaymentIntent
@@ -107,7 +107,7 @@ class StripeGateway extends StripeWrapper implements StripeGatewayInterface
         return $this->handle(function () use ($paymentIntentId) {
             $this->ensureStripeClient();
             $paymentIntent = $this->stripe->paymentIntents->retrieve($paymentIntentId);
-            return in_array($paymentIntent->status, ['succeeded', 'requires_capture'], true);
+            return \in_array($paymentIntent->status, ['succeeded', 'requires_capture'], true);
         }, 'paymentIntents', 'retrieve', ['id' => $paymentIntentId]);
     }
 }

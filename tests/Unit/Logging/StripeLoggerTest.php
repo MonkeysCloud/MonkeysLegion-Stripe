@@ -39,7 +39,7 @@ class StripeLoggerTest extends TestCase
                     $this->assertArrayHasKey('params', $context);
                     $this->assertArrayHasKey('timestamp', $context);
                     return true;
-                })
+                }),
             );
 
         $stripeLogger = new StripeLogger($logger);
@@ -59,7 +59,7 @@ class StripeLoggerTest extends TestCase
                     $this->assertSame(45.2, $context['latency_ms']);
                     $this->assertSame('success', $context['status']);
                     return true;
-                })
+                }),
             );
 
         $stripeLogger = new StripeLogger($logger);
@@ -80,7 +80,7 @@ class StripeLoggerTest extends TestCase
                     $this->assertSame('req_test', $context['request_id']);
                     $this->assertSame('error', $context['status']);
                     return true;
-                })
+                }),
             );
 
         $stripeLogger = new StripeLogger($logger);
@@ -100,7 +100,7 @@ class StripeLoggerTest extends TestCase
                     $this->assertSame('evt_test', $context['event_id']);
                     $this->assertSame('webhook', $context['type']);
                     return true;
-                })
+                }),
             );
 
         $stripeLogger = new StripeLogger($logger);
@@ -119,7 +119,7 @@ class StripeLoggerTest extends TestCase
                     $this->assertSame('success', $context['status']);
                     $this->assertSame('webhook', $context['type']);
                     return true;
-                })
+                }),
             );
 
         $stripeLogger = new StripeLogger($logger);
@@ -137,7 +137,7 @@ class StripeLoggerTest extends TestCase
                     $this->assertTrue($context['stripe']);
                     $this->assertSame('error', $context['status']);
                     return true;
-                })
+                }),
             );
 
         $stripeLogger = new StripeLogger($logger);
@@ -157,7 +157,7 @@ class StripeLoggerTest extends TestCase
                     $this->assertSame('hit', $context['event']);
                     $this->assertSame('idempotency', $context['type']);
                     return true;
-                })
+                }),
             );
 
         $stripeLogger = new StripeLogger($logger);
@@ -180,7 +180,7 @@ class StripeLoggerTest extends TestCase
                     $this->assertSame(1000, $context['params']['amount']);
                     $this->assertSame('usd', $context['params']['currency']);
                     return true;
-                })
+                }),
             );
 
         $stripeLogger = new StripeLogger($logger);
@@ -205,7 +205,7 @@ class StripeLoggerTest extends TestCase
                     $this->assertSame('[REDACTED]', $context['params']['source']['cvc']);
                     $this->assertSame('4242424242424242', $context['params']['source']['number']);
                     return true;
-                })
+                }),
             );
 
         $stripeLogger = new StripeLogger($logger);

@@ -26,7 +26,7 @@ class MemoryIdempotencyStore implements IdempotencyStoreInterface
     public function __construct(
         private readonly ConnectionInterface $connection,
         ?LoggerInterface $logger = null,
-        string $tableName = 'idempotency_store'
+        string $tableName = 'idempotency_store',
     ) {
         $appEnv = $_ENV['APP_ENV'] ?? 'dev';
 

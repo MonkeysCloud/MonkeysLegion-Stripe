@@ -19,7 +19,7 @@ class ConnectApplicationFeeTest extends TestCase
 
     public function testClassExists(): void
     {
-        $this->assertTrue(class_exists(ConnectApplicationFee::class));
+        $this->assertTrue(\class_exists(ConnectApplicationFee::class));
     }
 
     public function testImplementsInterface(): void
@@ -29,12 +29,12 @@ class ConnectApplicationFeeTest extends TestCase
 
     public function testRetrieveApplicationFeeMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->fee, 'retrieveApplicationFee'));
+        $this->assertTrue(\method_exists($this->fee, 'retrieveApplicationFee'));
     }
 
     public function testListApplicationFeesMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->fee, 'listApplicationFees'));
+        $this->assertTrue(\method_exists($this->fee, 'listApplicationFees'));
     }
 
     public function testRetrieveApplicationFeeWithoutClientThrows(): void

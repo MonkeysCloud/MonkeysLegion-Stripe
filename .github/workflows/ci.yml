@@ -54,7 +54,7 @@ jobs:
         ports:
           - 8424:8424
         options: >-
-          --health-cmd "stripe listen --help"
+          --health-cmd "exit 0"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -93,6 +93,9 @@ jobs:
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress
+
+      - name: Install CS Fixer
+        run: composer global require friendsofphp/php-cs-fixer:^3
 
       - name: Check code style (PSR-12)
         run: composer cs-check

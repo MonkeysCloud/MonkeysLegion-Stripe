@@ -10,8 +10,6 @@ use MonkeysLegion\Logger\LoggerInterface;
 use MonkeysLegion\RateLimit\Algorithm;
 use MonkeysLegion\RateLimit\Exceptions\RateLimitExceededException;
 use MonkeysLegion\RateLimit\RateLimiterManager;
-use MonkeysLegion\RateLimit\Support\RateLimitResult;
-use RuntimeException;
 
 /**
  * Rate limiting middleware for Stripe API calls.
@@ -24,7 +22,7 @@ class StripeRateLimiter
     private RateLimiterManager $manager;
 
     public function __construct(
-        private readonly ?LoggerInterface $logger = null,
+        private ?LoggerInterface $logger = null,
     ) {
         $this->logger ??= new Logger(handlers: [new NullHandler()]);
         $this->manager = new RateLimiterManager();

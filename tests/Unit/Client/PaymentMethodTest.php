@@ -19,7 +19,7 @@ class PaymentMethodTest extends TestCase
 
     public function testClassExists(): void
     {
-        $this->assertTrue(class_exists(PaymentMethod::class));
+        $this->assertTrue(\class_exists(PaymentMethod::class));
     }
 
     public function testImplementsInterface(): void
@@ -29,32 +29,32 @@ class PaymentMethodTest extends TestCase
 
     public function testCreatePaymentMethodMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->paymentMethod, 'createPaymentMethod'));
+        $this->assertTrue(\method_exists($this->paymentMethod, 'createPaymentMethod'));
     }
 
     public function testRetrievePaymentMethodMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->paymentMethod, 'retrievePaymentMethod'));
+        $this->assertTrue(\method_exists($this->paymentMethod, 'retrievePaymentMethod'));
     }
 
     public function testUpdatePaymentMethodMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->paymentMethod, 'updatePaymentMethod'));
+        $this->assertTrue(\method_exists($this->paymentMethod, 'updatePaymentMethod'));
     }
 
     public function testListPaymentMethodsMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->paymentMethod, 'listPaymentMethods'));
+        $this->assertTrue(\method_exists($this->paymentMethod, 'listPaymentMethods'));
     }
 
     public function testAttachPaymentMethodMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->paymentMethod, 'attachPaymentMethod'));
+        $this->assertTrue(\method_exists($this->paymentMethod, 'attachPaymentMethod'));
     }
 
     public function testDetachPaymentMethodMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->paymentMethod, 'detachPaymentMethod'));
+        $this->assertTrue(\method_exists($this->paymentMethod, 'detachPaymentMethod'));
     }
 
     public function testCreatePaymentMethodWithoutTypeThrows(): void

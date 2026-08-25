@@ -34,7 +34,7 @@ class Coupon extends StripeWrapper implements CouponInterface
             $this->ensureStripeClient();
 
             return $this->stripe->coupons->update($couponId, $params);
-        }, 'coupons', 'update', array_merge(['id' => $couponId], $params));
+        }, 'coupons', 'update', \array_merge(['id' => $couponId], $params));
     }
 
     public function deleteCoupon(string $couponId): StripeCoupon

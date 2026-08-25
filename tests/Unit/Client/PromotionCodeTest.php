@@ -19,7 +19,7 @@ class PromotionCodeTest extends TestCase
 
     public function testClassExists(): void
     {
-        $this->assertTrue(class_exists(PromotionCode::class));
+        $this->assertTrue(\class_exists(PromotionCode::class));
     }
 
     public function testImplementsInterface(): void
@@ -29,22 +29,22 @@ class PromotionCodeTest extends TestCase
 
     public function testCreatePromotionCodeMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->promotionCode, 'createPromotionCode'));
+        $this->assertTrue(\method_exists($this->promotionCode, 'createPromotionCode'));
     }
 
     public function testRetrievePromotionCodeMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->promotionCode, 'retrievePromotionCode'));
+        $this->assertTrue(\method_exists($this->promotionCode, 'retrievePromotionCode'));
     }
 
     public function testUpdatePromotionCodeMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->promotionCode, 'updatePromotionCode'));
+        $this->assertTrue(\method_exists($this->promotionCode, 'updatePromotionCode'));
     }
 
     public function testListPromotionCodesMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->promotionCode, 'listPromotionCodes'));
+        $this->assertTrue(\method_exists($this->promotionCode, 'listPromotionCodes'));
     }
 
     public function testCreatePromotionCodeWithoutCouponThrows(): void

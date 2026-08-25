@@ -52,7 +52,7 @@ class SQLiteStore extends AbstractStore implements IdempotencyStoreInterface
     {
         $stmt = $this->connection->query(
             "SELECT * FROM `{$this->tableName}` WHERE `event_id` = :event_id AND (`expiry` IS NULL OR `expiry` > :now)",
-            [':event_id' => $eventId, ':now' => date('Y-m-d H:i:s')]
+            [':event_id' => $eventId, ':now' => \date('Y-m-d H:i:s')],
         );
 
         return $stmt->fetch() !== false;
@@ -60,8 +60,8 @@ class SQLiteStore extends AbstractStore implements IdempotencyStoreInterface
 
     public function markAsProcessed(string $eventId, ?int $ttl = null, array $eventData = []): void
     {
-        $expiry = $ttl ? date('Y-m-d H:i:s', time() + $ttl) : null;
-        $data = json_encode($eventData, JSON_THROW_ON_ERROR);
+        $expiry = $ttl ? \date('Y-m-d H:i:s', \time() + $ttl) : null;
+        $data = \json_encode($eventData, \JSON_THROW_ON_ERROR);
 
         // Try insert first, then update if it fails (duplicate key)
         try {
@@ -72,8 +72,8 @@ class SQLiteStore extends AbstractStore implements IdempotencyStoreInterface
                     ':event_id' => $eventId,
                     ':data' => $data,
                     ':expiry' => $expiry,
-                    ':processed_at' => date('Y-m-d H:i:s'),
-                ]
+                    ':processed_at' => \date('Y-m-d H:i:s'),
+                ],
             );
         } catch (\Throwable) {
             // Duplicate key — update instead
@@ -85,8 +85,8 @@ class SQLiteStore extends AbstractStore implements IdempotencyStoreInterface
                     ':event_id' => $eventId,
                     ':data' => $data,
                     ':expiry' => $expiry,
-                    ':processed_at' => date('Y-m-d H:i:s'),
-                ]
+                    ':processed_at' => \date('Y-m-d H:i:s'),
+                ],
             );
         }
     }
@@ -95,7 +95,7 @@ class SQLiteStore extends AbstractStore implements IdempotencyStoreInterface
     {
         $this->connection->execute(
             "DELETE FROM `{$this->tableName}` WHERE `event_id` = :event_id",
-            [':event_id' => $eventId]
+            [':event_id' => $eventId],
         );
     }
 
@@ -108,20 +108,20 @@ class SQLiteStore extends AbstractStore implements IdempotencyStoreInterface
     {
         $this->connection->execute(
             "DELETE FROM `{$this->tableName}` WHERE `expiry` IS NOT NULL AND `expiry` < :now",
-            [':now' => date('Y-m-d H:i:s')]
+            [':now' => \date('Y-m-d H:i:s')],
         );
     }
 
     public function getAllEvents(): array
     {
         $stmt = $this->connection->query(
-            "SELECT `data` FROM `{$this->tableName}` WHERE `data` IS NOT NULL"
+            "SELECT `data` FROM `{$this->tableName}` WHERE `data` IS NOT NULL",
         );
 
         $events = [];
         while ($row = $stmt->fetch()) {
-            $data = is_string($row['data'] ?? null) ? json_decode($row['data'], true) : null;
-            if (is_array($data)) {
+            $data = \is_string($row['data'] ?? null) ? \json_decode($row['data'], true) : null;
+            if (\is_array($data)) {
                 $events[] = $data;
             }
         }

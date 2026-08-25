@@ -15,7 +15,7 @@ class BankAccount extends StripeWrapper implements BankAccountInterface
             $this->ensureStripeClient();
 
             return $this->stripe->customers->createSource($customerId, $params ?: ['object' => 'bank_account']);
-        }, 'customers.sources', 'create', array_merge(['customer' => $customerId], $params));
+        }, 'customers.sources', 'create', \array_merge(['customer' => $customerId], $params));
     }
 
     public function retrieveBankAccount(string $customerId, string $bankAccountId): \Stripe\BankAccount
@@ -33,7 +33,7 @@ class BankAccount extends StripeWrapper implements BankAccountInterface
             $this->ensureStripeClient();
 
             return $this->stripe->customers->updateSource($customerId, $bankAccountId, $params);
-        }, 'customers.sources', 'update', array_merge(['customer' => $customerId, 'id' => $bankAccountId], $params));
+        }, 'customers.sources', 'update', \array_merge(['customer' => $customerId, 'id' => $bankAccountId], $params));
     }
 
     public function deleteBankAccount(string $customerId, string $bankAccountId): \Stripe\BankAccount
@@ -51,7 +51,7 @@ class BankAccount extends StripeWrapper implements BankAccountInterface
             $this->ensureStripeClient();
 
             return $this->stripe->customers->allSources($customerId, $params ?: null);
-        }, 'customers.sources', 'list', array_merge(['customer' => $customerId], $params));
+        }, 'customers.sources', 'list', \array_merge(['customer' => $customerId], $params));
     }
 
     public function verifyBankAccount(string $customerId, string $bankAccountId, array $params = []): \Stripe\BankAccount
@@ -60,6 +60,6 @@ class BankAccount extends StripeWrapper implements BankAccountInterface
             $this->ensureStripeClient();
 
             return $this->stripe->customers->verifySource($customerId, $bankAccountId, $params);
-        }, 'customers.sources', 'verify', array_merge(['customer' => $customerId, 'id' => $bankAccountId], $params));
+        }, 'customers.sources', 'verify', \array_merge(['customer' => $customerId, 'id' => $bankAccountId], $params));
     }
 }

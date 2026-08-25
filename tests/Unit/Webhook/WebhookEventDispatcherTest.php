@@ -17,13 +17,13 @@ class WebhookEventDispatcherTest extends TestCase
     protected function setUp(): void
     {
         $this->dispatcher = new WebhookEventDispatcher(
-            $this->createStub(LoggerInterface::class)
+            $this->createStub(LoggerInterface::class),
         );
     }
 
     public function testClassExists(): void
     {
-        $this->assertTrue(class_exists(WebhookEventDispatcher::class));
+        $this->assertTrue(\class_exists(WebhookEventDispatcher::class));
     }
 
     public function testAddHandler(): void

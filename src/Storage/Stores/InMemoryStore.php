@@ -30,7 +30,7 @@ class InMemoryStore implements IdempotencyStoreInterface
         $eventData = $this->processedEvents[$eventId];
 
         // Check if event has expired
-        if (isset($eventData['expiry']) && $eventData['expiry'] != null && $eventData['expiry'] <= time()) {
+        if (isset($eventData['expiry']) && $eventData['expiry'] != null && $eventData['expiry'] <= \time()) {
             unset($this->processedEvents[$eventId]);
             return false;
         }
@@ -47,12 +47,12 @@ class InMemoryStore implements IdempotencyStoreInterface
      */
     public function markAsProcessed(string $eventId, ?int $ttl = null, array $eventData = []): void
     {
-        $expiry = $ttl !== null ? time() + $ttl : null;
+        $expiry = $ttl !== null ? \time() + $ttl : null;
 
         $this->processedEvents[$eventId] = [
-            'processed_at' => time(),
+            'processed_at' => \time(),
             'expiry' => $expiry,
-            'data' => $eventData
+            'data' => $eventData,
         ];
     }
 
@@ -77,7 +77,7 @@ class InMemoryStore implements IdempotencyStoreInterface
      */
     public function cleanupExpired(): void
     {
-        $now = time();
+        $now = \time();
         foreach ($this->processedEvents as $eventId => $eventData) {
             if (isset($eventData['expiry']) && $eventData['expiry'] != null && $eventData['expiry'] < $now) {
                 unset($this->processedEvents[$eventId]);
@@ -94,7 +94,7 @@ class InMemoryStore implements IdempotencyStoreInterface
     {
         $events = [];
         foreach ($this->processedEvents as $eventData) {
-            if (isset($eventData['data']) && is_array($eventData['data'])) {
+            if (isset($eventData['data']) && \is_array($eventData['data'])) {
                 $events[] = $eventData['data'];
             }
         }

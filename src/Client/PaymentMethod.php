@@ -36,7 +36,7 @@ class PaymentMethod extends StripeWrapper implements PaymentMethodInterface
             $this->ensureStripeClient();
 
             return $this->stripe->paymentMethods->update($paymentMethodId, $params);
-        }, 'paymentMethods', 'update', array_merge(['id' => $paymentMethodId], $params));
+        }, 'paymentMethods', 'update', \array_merge(['id' => $paymentMethodId], $params));
     }
 
     public function listPaymentMethods(array $params = []): Collection
@@ -56,7 +56,7 @@ class PaymentMethod extends StripeWrapper implements PaymentMethodInterface
             $this->ensureStripeClient();
 
             return $this->stripe->paymentMethods->attach($paymentMethodId, $params);
-        }, 'paymentMethods', 'attach', array_merge(['id' => $paymentMethodId], $params));
+        }, 'paymentMethods', 'attach', \array_merge(['id' => $paymentMethodId], $params));
     }
 
     public function detachPaymentMethod(string $paymentMethodId): StripePaymentMethod

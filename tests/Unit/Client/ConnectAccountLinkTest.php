@@ -19,7 +19,7 @@ class ConnectAccountLinkTest extends TestCase
 
     public function testClassExists(): void
     {
-        $this->assertTrue(class_exists(ConnectAccountLink::class));
+        $this->assertTrue(\class_exists(ConnectAccountLink::class));
     }
 
     public function testImplementsInterface(): void
@@ -29,7 +29,7 @@ class ConnectAccountLinkTest extends TestCase
 
     public function testCreateAccountLinkMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->accountLink, 'createAccountLink'));
+        $this->assertTrue(\method_exists($this->accountLink, 'createAccountLink'));
     }
 
     public function testCreateAccountLinkWithoutRequiredParamsThrows(): void

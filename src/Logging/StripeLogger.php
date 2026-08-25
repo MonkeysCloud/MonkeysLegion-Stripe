@@ -43,7 +43,7 @@ class StripeLogger
             'operation' => $operation,
             'mode' => $mode,
             'params' => $this->sanitizeParams($params),
-            'timestamp' => microtime(true),
+            'timestamp' => \microtime(true),
         ]);
     }
 
@@ -62,7 +62,7 @@ class StripeLogger
             'resource' => $resource,
             'operation' => $operation,
             'object_id' => $objectId,
-            'latency_ms' => round($latencyMs, 2),
+            'latency_ms' => \round($latencyMs, 2),
             'status' => 'success',
         ]);
     }
@@ -92,7 +92,7 @@ class StripeLogger
             'error_code' => $errorCode,
             'http_status' => $httpStatus,
             'request_id' => $requestId,
-            'latency_ms' => round($latencyMs, 2),
+            'latency_ms' => \round($latencyMs, 2),
             'status' => 'error',
         ]);
     }
@@ -137,7 +137,7 @@ class StripeLogger
             'event_type' => $eventType,
             'handler' => $handlerClass,
             'status' => $status,
-            'latency_ms' => round($latencyMs, 2),
+            'latency_ms' => \round($latencyMs, 2),
             'type' => 'webhook',
         ]);
     }
@@ -183,11 +183,11 @@ class StripeLogger
 
         $sanitized = [];
         foreach ($params as $key => $value) {
-            $lowerKey = strtolower($key);
+            $lowerKey = \strtolower($key);
 
-            if (in_array($lowerKey, $sensitiveKeys, true)) {
+            if (\in_array($lowerKey, $sensitiveKeys, true)) {
                 $sanitized[$key] = '[REDACTED]';
-            } elseif (is_array($value)) {
+            } elseif (\is_array($value)) {
                 $sanitized[$key] = $this->sanitizeParams($value);
             } else {
                 $sanitized[$key] = $value;

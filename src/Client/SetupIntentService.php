@@ -31,7 +31,7 @@ class SetupIntentService extends StripeWrapper implements SetupIntentServiceInte
         return $this->handle(function () use ($setupIntentId, $params) {
             $this->ensureStripeClient();
             return $this->stripe->setupIntents->confirm($setupIntentId, $params ?: null);
-        }, 'setupIntents', 'confirm', array_merge(['id' => $setupIntentId], $params));
+        }, 'setupIntents', 'confirm', \array_merge(['id' => $setupIntentId], $params));
     }
 
     public function cancelSetupIntent(string $setupIntentId): \Stripe\SetupIntent
@@ -55,7 +55,7 @@ class SetupIntentService extends StripeWrapper implements SetupIntentServiceInte
         return $this->handle(function () use ($setupIntentId, $params) {
             $this->ensureStripeClient();
             return $this->stripe->setupIntents->update($setupIntentId, $params ?: null);
-        }, 'setupIntents', 'update', array_merge(['id' => $setupIntentId], $params));
+        }, 'setupIntents', 'update', \array_merge(['id' => $setupIntentId], $params));
     }
 
     public function isValidSetupIntent(string $setupIntentId): bool

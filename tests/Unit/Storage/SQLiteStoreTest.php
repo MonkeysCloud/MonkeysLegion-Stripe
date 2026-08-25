@@ -2,8 +2,8 @@
 
 namespace MonkeysLegion\Stripe\Tests\Unit\Storage;
 
-use MonkeysLegion\Stripe\Tests\TestCase;
 use MonkeysLegion\Stripe\Storage\Stores\SQLiteStore;
+use MonkeysLegion\Stripe\Tests\TestCase;
 
 class SQLiteStoreTest extends TestCase
 {
@@ -19,7 +19,7 @@ class SQLiteStoreTest extends TestCase
 
     public function testMarkAsProcessedAndIsProcessed(): void
     {
-        $eventId = 'evt_' . uniqid();
+        $eventId = 'evt_' . \uniqid();
 
         // Verify event is not processed yet
         $this->assertFalse($this->store->isProcessed($eventId));
@@ -33,7 +33,7 @@ class SQLiteStoreTest extends TestCase
 
     public function testMarkAsProcessedWithTTL(): void
     {
-        $eventId = 'evt_' . uniqid();
+        $eventId = 'evt_' . \uniqid();
 
         // Mark as processed with very short TTL
         $this->store->markAsProcessed($eventId, 1, ['test' => 'data']);
@@ -42,7 +42,7 @@ class SQLiteStoreTest extends TestCase
         $this->assertTrue($this->store->isProcessed($eventId));
 
         // Wait for TTL to expire
-        sleep(2);
+        \sleep(2);
 
         // Verify event is no longer considered processed
         $this->assertFalse($this->store->isProcessed($eventId));
@@ -50,7 +50,7 @@ class SQLiteStoreTest extends TestCase
 
     public function testRemoveEvent(): void
     {
-        $eventId = 'evt_' . uniqid();
+        $eventId = 'evt_' . \uniqid();
 
         // Mark as processed
         $this->store->markAsProcessed($eventId);
@@ -65,8 +65,8 @@ class SQLiteStoreTest extends TestCase
 
     public function testClearAll(): void
     {
-        $eventId1 = 'evt_' . uniqid();
-        $eventId2 = 'evt_' . uniqid();
+        $eventId1 = 'evt_' . \uniqid();
+        $eventId2 = 'evt_' . \uniqid();
 
         // Mark multiple events as processed
         $this->store->markAsProcessed($eventId1);
@@ -86,15 +86,15 @@ class SQLiteStoreTest extends TestCase
 
     public function testCleanupExpired(): void
     {
-        $eventId1 = 'evt_' . uniqid();
-        $eventId2 = 'evt_' . uniqid();
+        $eventId1 = 'evt_' . \uniqid();
+        $eventId2 = 'evt_' . \uniqid();
 
         // Mark one event with TTL, one without
         $this->store->markAsProcessed($eventId1, 1); // 1 second TTL
         $this->store->markAsProcessed($eventId2); // No TTL
 
         // Wait for TTL to expire
-        sleep(2);
+        \sleep(2);
 
         // Cleanup expired events
         $this->store->cleanupExpired();
@@ -106,8 +106,8 @@ class SQLiteStoreTest extends TestCase
 
     public function testGetAllEvents(): void
     {
-        $eventId1 = 'evt_' . uniqid();
-        $eventId2 = 'evt_' . uniqid();
+        $eventId1 = 'evt_' . \uniqid();
+        $eventId2 = 'evt_' . \uniqid();
         $data1 = ['test' => 'data1'];
         $data2 = ['test' => 'data2'];
 
@@ -129,8 +129,8 @@ class SQLiteStoreTest extends TestCase
 
     public function testEdgeCaseInvalidJsonData(): void
     {
-        $eventId = 'evt_' . uniqid();
-        $invalidData = ['test' => fopen('php://memory', 'r')]; // Cannot be JSON encoded
+        $eventId = 'evt_' . \uniqid();
+        $invalidData = ['test' => \fopen('php://memory', 'r')]; // Cannot be JSON encoded
 
         // This should throw due to JSON encoding failure
         $this->expectException(\JsonException::class);

@@ -42,7 +42,7 @@ class StripeRateLimiterTest extends TestCase
             fn () => 'test_result',
             'stripe_api',
             100,
-            60
+            60,
         );
 
         $this->assertSame('test_result', $result);
@@ -56,7 +56,7 @@ class StripeRateLimiterTest extends TestCase
             fn () => $data,
             'stripe_api',
             100,
-            60
+            60,
         );
 
         $this->assertSame($data, $result);
@@ -69,7 +69,7 @@ class StripeRateLimiterTest extends TestCase
             'stripe_api',
             100,
             60,
-            Algorithm::SlidingWindow
+            Algorithm::SlidingWindow,
         );
 
         $this->assertSame('sliding_window_result', $result);
@@ -82,14 +82,14 @@ class StripeRateLimiterTest extends TestCase
             fn () => 'first',
             'limited_key',
             2,  // max 2 attempts
-            60
+            60,
         );
 
         $this->rateLimiter->execute(
             fn () => 'second',
             'limited_key',
             2,
-            60
+            60,
         );
 
         $this->expectException(RateLimitExceededException::class);
@@ -98,7 +98,7 @@ class StripeRateLimiterTest extends TestCase
             fn () => 'third',
             'limited_key',
             2,
-            60
+            60,
         );
     }
 

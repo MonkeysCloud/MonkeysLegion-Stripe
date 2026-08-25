@@ -36,7 +36,7 @@ class PromotionCode extends StripeWrapper implements PromotionCodeInterface
             $this->ensureStripeClient();
 
             return $this->stripe->promotionCodes->update($promotionCodeId, $params);
-        }, 'promotionCodes', 'update', array_merge(['id' => $promotionCodeId], $params));
+        }, 'promotionCodes', 'update', \array_merge(['id' => $promotionCodeId], $params));
     }
 
     public function listPromotionCodes(array $params = []): Collection

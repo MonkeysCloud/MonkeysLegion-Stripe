@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace MonkeysLegion\Stripe\Client;
 
 use MonkeysLegion\Stripe\Interface\ConnectAccountInterface;
-use Stripe\Collection;
 use Stripe\Account;
+use Stripe\Collection;
 
 class ConnectAccount extends StripeWrapper implements ConnectAccountInterface
 {
@@ -34,7 +34,7 @@ class ConnectAccount extends StripeWrapper implements ConnectAccountInterface
             $this->ensureStripeClient();
 
             return $this->stripe->accounts->update($accountId, $params);
-        }, 'accounts', 'update', array_merge(['id' => $accountId], $params));
+        }, 'accounts', 'update', \array_merge(['id' => $accountId], $params));
     }
 
     public function deleteAccount(string $accountId): Account
@@ -63,10 +63,10 @@ class ConnectAccount extends StripeWrapper implements ConnectAccountInterface
             $this->ensureStripeClient();
 
             return $this->stripe->accounts->reject($accountId, $params);
-        }, 'accounts', 'reject', array_merge(['id' => $accountId], $params));
+        }, 'accounts', 'reject', \array_merge(['id' => $accountId], $params));
     }
 
-    public function createLoginLink(string $accountId): Account
+    public function createLoginLink(string $accountId): \Stripe\LoginLink
     {
         return $this->handle(function () use ($accountId) {
             $this->ensureStripeClient();

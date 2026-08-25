@@ -39,7 +39,7 @@ class WebhookController extends Controller
         private WebhookMiddleware $webhookMiddleware,
         private MemoryIdempotencyStore $idempotencyStore,
         ContainerInterface $c,
-        private ?LoggerInterface $logger = null
+        private ?LoggerInterface $logger = null,
     ) {
         // Set the app stage
         $this->stage = $this->webhookMiddleware->getStage();
@@ -110,7 +110,7 @@ class WebhookController extends Controller
      */
     private function shouldRetry(): bool
     {
-        return in_array($this->stage, [Stages::TEST, Stages::TESTING, Stages::PROD, Stages::PRODUCTION], true);
+        return \in_array($this->stage, [Stages::TEST, Stages::TESTING, Stages::PROD, Stages::PRODUCTION], true);
     }
 
     /**
@@ -118,7 +118,7 @@ class WebhookController extends Controller
      */
     private function shouldUseBackoff(): bool
     {
-        return in_array($this->stage, [Stages::PROD, Stages::PRODUCTION], true);
+        return \in_array($this->stage, [Stages::PROD, Stages::PRODUCTION], true);
     }
 
     /**
@@ -136,8 +136,8 @@ class WebhookController extends Controller
     {
         $this->payloadCheck($payload);
 
-        $this->logger->info("WebhookController: Received payload for processing.", [
-            'payload_length' => strlen($payload),
+        $this->logger->info('WebhookController: Received payload for processing.', [
+            'payload_length' => \strlen($payload),
             'sig_header' => $sigHeader,
             'stage' => $this->stage->value,
         ]);
@@ -148,7 +148,7 @@ class WebhookController extends Controller
         while ($retryCount <= $maxRetries) {
             try {
                 // Use timeout if pcntl is available, regardless of stage
-                if (function_exists('pcntl_fork')) {
+                if (\function_exists('pcntl_fork')) {
                     $this->logger->debug("WebhookController: Using timeout for stage {$this->stage->value}");
                     $result = $this->executeWithTimeout(function () use ($payload, $sigHeader) {
                         return $this->webhookMiddleware->verifyAndProcess($payload, $sigHeader);
@@ -158,7 +158,7 @@ class WebhookController extends Controller
                     $result = $this->webhookMiddleware->verifyAndProcess($payload, $sigHeader);
                 }
 
-                $this->logger->debug("WebhookController: Event data verified successfully.");
+                $this->logger->debug('WebhookController: Event data verified successfully.');
 
                 // Pass event data to callback
                 return $callback($result);
@@ -168,7 +168,7 @@ class WebhookController extends Controller
                 throw $e;
             } catch (RateLimitException | ApiConnectionException | ApiErrorException $e) {
                 if ($this->shouldRetry() && $retryCount < $maxRetries) {
-                    $this->logger->error("WebhookController: Retriable error occurred", [
+                    $this->logger->error('WebhookController: Retriable error occurred', [
                         'error' => $e->getMessage(),
                         'retry_count' => $retryCount,
                         'backoff_time' => $this->shouldUseBackoff() ? $this->backoff : 0,
@@ -177,7 +177,7 @@ class WebhookController extends Controller
 
                     if ($this->shouldUseBackoff()) {
                         $this->logger->debug("Retrying in {$this->backoff} seconds...");
-                        sleep($this->backoff);
+                        \sleep($this->backoff);
                         $this->backoff += 60;
                     } else {
                         $this->logger->debug("Retrying instantly (no backoff for stage {$this->stage->value})...");
@@ -188,11 +188,11 @@ class WebhookController extends Controller
                     $errorMsg = $this->shouldRetry()
                         ? 'Max retries reached: '
                         : "Stage {$this->stage->value} does not allow retries: ";
-                    $this->logger->error("WebhookController: " . $errorMsg . $e->getMessage());
+                    $this->logger->error('WebhookController: ' . $errorMsg . $e->getMessage());
                     throw new \RuntimeException($errorMsg . $e->getMessage(), $e->getCode(), $e);
                 }
             } catch (\Throwable $e) {
-                $this->logger->error("WebhookController: An unexpected error occurred", [
+                $this->logger->error('WebhookController: An unexpected error occurred', [
                     'error' => $e->getMessage(),
                     'stage' => $this->stage->value,
                 ]);
@@ -200,7 +200,7 @@ class WebhookController extends Controller
             }
         }
 
-        $this->logger->error("WebhookController: Maximum retries reached. Processing failed.");
+        $this->logger->error('WebhookController: Maximum retries reached. Processing failed.');
         throw new \RuntimeException('Webhook processing failed after maximum retries.');
     }
 
@@ -214,16 +214,16 @@ class WebhookController extends Controller
         if ($payload === '') {
             $messages[] = 'Payload is empty.';
         }
-        if (strlen($payload) > $this->maxPayloadSize) {
+        if (\strlen($payload) > $this->maxPayloadSize) {
             $messages[] = 'Payload exceeds maximum size.';
         }
-        if (json_decode($payload, true) === null) {
+        if (\json_decode($payload, true) === null) {
             $messages[] = 'Payload is not valid JSON.';
         }
 
         if ($messages !== []) {
-            $this->logger->error("WebhookController: " . $messages[0]);
-            throw new \InvalidArgumentException("WebhookController: " . $messages[0]);
+            $this->logger->error('WebhookController: ' . $messages[0]);
+            throw new \InvalidArgumentException('WebhookController: ' . $messages[0]);
         }
 
         return true;

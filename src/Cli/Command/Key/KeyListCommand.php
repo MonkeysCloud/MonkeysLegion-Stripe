@@ -18,23 +18,25 @@ final class KeyListCommand extends Command
         $stage = $this->option('stage') ?? 'dev';
         $envFile = $this->getEnvFile($stage);
 
-        if (!file_exists($envFile)) {
+        if (!\file_exists($envFile)) {
             $this->cliLine()
                 ->error('No .env file found.')
                 ->print();
             return self::FAILURE;
         }
 
-        $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        $lines = \file($envFile, \FILE_IGNORE_NEW_LINES | \FILE_SKIP_EMPTY_LINES);
         $relevantKeys = [];
 
         foreach ($lines as $line) {
-            if (strpos(trim($line), '#') === 0) continue;
-            if (strpos($line, '=') !== false) {
-                [$k, $v] = explode('=', $line, 2);
-                $keyName = trim($k);
-                if (str_starts_with($keyName, 'STRIPE') || str_starts_with($keyName, 'WEBHOOK')) {
-                    $relevantKeys[$keyName] = trim($v);
+            if (\strpos(\trim($line), '#') === 0) {
+                continue;
+            }
+            if (\strpos($line, '=') !== false) {
+                [$k, $v] = \explode('=', $line, 2);
+                $keyName = \trim($k);
+                if (\str_starts_with($keyName, 'STRIPE') || \str_starts_with($keyName, 'WEBHOOK')) {
+                    $relevantKeys[$keyName] = \trim($v);
                 }
             }
         }
@@ -66,7 +68,7 @@ final class KeyListCommand extends Command
 
     private function getEnvFile(string $stage): string
     {
-        $base = base_path() . '/.env';
+        $base = \base_path() . '/.env';
         return $stage === 'dev' ? $base : $base . '.' . $stage;
     }
 }

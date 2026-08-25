@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace MonkeysLegion\Stripe\Interface;
 
-use Stripe\Collection;
 use Stripe\Account;
+use Stripe\Collection;
 
 interface ConnectAccountInterface
 {
@@ -21,5 +21,5 @@ interface ConnectAccountInterface
 
     public function rejectAccount(string $accountId, array $params): Account;
 
-    public function createLoginLink(string $accountId): Account;
+    public function createLoginLink(string $accountId): \Stripe\LoginLink;
 }

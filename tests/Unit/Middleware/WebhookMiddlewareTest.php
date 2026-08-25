@@ -6,9 +6,9 @@ namespace MonkeysLegion\Stripe\Tests\Unit\Middleware;
 
 use MonkeysLegion\Stripe\Enum\Stages;
 use MonkeysLegion\Stripe\Exceptions\EventAlreadyProcessedException;
-use MonkeysLegion\Stripe\Tests\TestCase;
 use MonkeysLegion\Stripe\Middleware\WebhookMiddleware;
 use MonkeysLegion\Stripe\Storage\MemoryIdempotencyStore;
+use MonkeysLegion\Stripe\Tests\TestCase;
 use Stripe\Exception\SignatureVerificationException;
 
 class WebhookMiddlewareTest extends TestCase
@@ -30,14 +30,14 @@ class WebhookMiddlewareTest extends TestCase
             300,
             $this->idempotencyStore,
             3600,
-            Stages::TESTING
+            Stages::TESTING,
         );
     }
 
     public function testVerifyAndProcessWithIdempotency(): void
     {
         $payload = $this->getTestWebhookPayload();
-        $eventData = json_decode($payload, true);
+        $eventData = \json_decode($payload, true);
         $eventId = $eventData['id'];
 
         $this->idempotencyStore->method('isProcessed')
@@ -80,7 +80,7 @@ class WebhookMiddlewareTest extends TestCase
             300,
             $this->idempotencyStore,
             3600,
-            Stages::TESTING
+            Stages::TESTING,
         );
     }
 }

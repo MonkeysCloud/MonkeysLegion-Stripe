@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace MonkeysLegion\Stripe\Tests\Integration;
 
-use PHPUnit\Framework\TestCase;
-use MonkeysLegion\Stripe\Client\StripeGateway;
 use MonkeysLegion\Stripe\Client\CheckoutSession;
-use MonkeysLegion\Stripe\Client\Subscription;
 use MonkeysLegion\Stripe\Client\Product;
 use MonkeysLegion\Stripe\Client\SetupIntentService;
+use MonkeysLegion\Stripe\Client\StripeGateway;
+use MonkeysLegion\Stripe\Client\Subscription;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Integration tests for Stripe services.
@@ -31,7 +31,7 @@ class StripeIntegrationTest extends TestCase
     {
         parent::setUp();
 
-        $secretKey = getenv('STRIPE_SECRET_KEY');
+        $secretKey = \getenv('STRIPE_SECRET_KEY');
 
         if (!$secretKey) {
             $this->markTestSkipped('Stripe integration tests require STRIPE_SECRET_KEY environment variable');
@@ -52,7 +52,7 @@ class StripeIntegrationTest extends TestCase
     {
         $paymentIntent = $this->gateway->createPaymentIntent(
             amount: 1000, // $10.00
-            currency: 'usd'
+            currency: 'usd',
         );
 
         $this->assertNotEmpty($paymentIntent->id);
@@ -172,7 +172,7 @@ class StripeIntegrationTest extends TestCase
     public function testCreateProduct(): void
     {
         $product = $this->product->createProduct([
-            'name' => 'Test Product ' . uniqid(),
+            'name' => 'Test Product ' . \uniqid(),
             'description' => 'A test product for integration testing',
         ]);
 
@@ -186,7 +186,7 @@ class StripeIntegrationTest extends TestCase
     public function testRetrieveProduct(): void
     {
         $created = $this->product->createProduct([
-            'name' => 'Test Product ' . uniqid(),
+            'name' => 'Test Product ' . \uniqid(),
         ]);
 
         $retrieved = $this->product->retrieveProduct($created->id);
@@ -201,7 +201,7 @@ class StripeIntegrationTest extends TestCase
     {
         // Create one first
         $created = $this->product->createProduct([
-            'name' => 'Test Product ' . uniqid(),
+            'name' => 'Test Product ' . \uniqid(),
         ]);
 
         $list = $this->product->listProducts(['limit' => 10]);
@@ -219,7 +219,7 @@ class StripeIntegrationTest extends TestCase
         $secret = 'whsec_test_secret_key';
 
         // Create a test payload
-        $payload = json_encode([
+        $payload = \json_encode([
             'id' => 'evt_test_123',
             'object' => 'event',
             'type' => 'payment_intent.succeeded',
@@ -230,12 +230,12 @@ class StripeIntegrationTest extends TestCase
                     'currency' => 'usd',
                 ],
             ],
-        ], JSON_THROW_ON_ERROR);
+        ], \JSON_THROW_ON_ERROR);
 
         // Generate signature
-        $timestamp = time();
+        $timestamp = \time();
         $signedPayload = "{$timestamp}.{$payload}";
-        $signature = hash_hmac('sha256', $signedPayload, $secret);
+        $signature = \hash_hmac('sha256', $signedPayload, $secret);
         $sigHeader = "t={$timestamp},v1={$signature}";
 
         // Verify the signature format is valid

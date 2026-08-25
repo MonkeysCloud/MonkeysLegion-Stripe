@@ -19,7 +19,7 @@ class PayoutTest extends TestCase
 
     public function testClassExists(): void
     {
-        $this->assertTrue(class_exists(Payout::class));
+        $this->assertTrue(\class_exists(Payout::class));
     }
 
     public function testImplementsInterface(): void
@@ -29,32 +29,32 @@ class PayoutTest extends TestCase
 
     public function testCreatePayoutMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->payout, 'createPayout'));
+        $this->assertTrue(\method_exists($this->payout, 'createPayout'));
     }
 
     public function testRetrievePayoutMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->payout, 'retrievePayout'));
+        $this->assertTrue(\method_exists($this->payout, 'retrievePayout'));
     }
 
     public function testUpdatePayoutMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->payout, 'updatePayout'));
+        $this->assertTrue(\method_exists($this->payout, 'updatePayout'));
     }
 
     public function testListPayoutsMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->payout, 'listPayouts'));
+        $this->assertTrue(\method_exists($this->payout, 'listPayouts'));
     }
 
     public function testCancelPayoutMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->payout, 'cancelPayout'));
+        $this->assertTrue(\method_exists($this->payout, 'cancelPayout'));
     }
 
     public function testReversePayoutMethodExists(): void
     {
-        $this->assertTrue(method_exists($this->payout, 'reversePayout'));
+        $this->assertTrue(\method_exists($this->payout, 'reversePayout'));
     }
 
     public function testCreatePayoutWithoutClientThrows(): void

@@ -35,7 +35,7 @@ class Invoice extends StripeWrapper implements InvoiceInterface
             $this->ensureStripeClient();
 
             return $this->stripe->invoices->update($invoiceId, $params);
-        }, 'invoices', 'update', array_merge(['id' => $invoiceId], $params));
+        }, 'invoices', 'update', \array_merge(['id' => $invoiceId], $params));
     }
 
     public function deleteInvoice(string $invoiceId): StripeInvoice
@@ -75,7 +75,7 @@ class Invoice extends StripeWrapper implements InvoiceInterface
             $this->ensureStripeClient();
 
             return $this->stripe->invoices->finalizeInvoice($invoiceId, $params ?: null);
-        }, 'invoices', 'finalize', array_merge(['id' => $invoiceId], $params));
+        }, 'invoices', 'finalize', \array_merge(['id' => $invoiceId], $params));
     }
 
     public function payInvoice(string $invoiceId, array $params = []): StripeInvoice
@@ -84,7 +84,7 @@ class Invoice extends StripeWrapper implements InvoiceInterface
             $this->ensureStripeClient();
 
             return $this->stripe->invoices->pay($invoiceId, $params ?: null);
-        }, 'invoices', 'pay', array_merge(['id' => $invoiceId], $params));
+        }, 'invoices', 'pay', \array_merge(['id' => $invoiceId], $params));
     }
 
     public function voidInvoice(string $invoiceId): StripeInvoice
@@ -102,7 +102,7 @@ class Invoice extends StripeWrapper implements InvoiceInterface
             $this->ensureStripeClient();
 
             return $this->stripe->invoices->sendInvoice($invoiceId, $params ?: null);
-        }, 'invoices', 'send', array_merge(['id' => $invoiceId], $params));
+        }, 'invoices', 'send', \array_merge(['id' => $invoiceId], $params));
     }
 
     public function markUncollectible(string $invoiceId): StripeInvoice
@@ -120,7 +120,7 @@ class Invoice extends StripeWrapper implements InvoiceInterface
             $this->ensureStripeClient();
 
             return $this->stripe->invoices->allLines($invoiceId, $params ?: null);
-        }, 'invoices', 'lines', array_merge(['id' => $invoiceId], $params));
+        }, 'invoices', 'lines', \array_merge(['id' => $invoiceId], $params));
     }
 
     public function createInvoicePreview(array $params): StripeInvoice

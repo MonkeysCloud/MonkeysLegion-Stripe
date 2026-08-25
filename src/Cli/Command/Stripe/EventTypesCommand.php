@@ -27,9 +27,9 @@ final class EventTypesCommand extends Command
         $constants = $reflection->getConstants();
 
         if ($filter) {
-            $constants = array_filter(
+            $constants = \array_filter(
                 $constants,
-                static fn (string $value) => str_contains($value, $filter)
+                static fn (string $value) => \str_contains($value, $filter),
             );
         }
 
@@ -41,7 +41,7 @@ final class EventTypesCommand extends Command
         }
 
         $this->cliLine()
-            ->info('Stripe Webhook Event Types (' . count($constants) . ' total):')
+            ->info('Stripe Webhook Event Types (' . \count($constants) . ' total):')
             ->print();
 
         $this->line('');

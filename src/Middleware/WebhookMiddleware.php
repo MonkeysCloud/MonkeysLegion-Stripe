@@ -4,9 +4,9 @@ namespace MonkeysLegion\Stripe\Middleware;
 
 use MonkeysLegion\Stripe\Enum\Stages;
 use MonkeysLegion\Stripe\Exceptions\EventAlreadyProcessedException;
-use Stripe\Webhook;
-use Stripe\Exception\SignatureVerificationException;
 use MonkeysLegion\Stripe\Storage\MemoryIdempotencyStore;
+use Stripe\Exception\SignatureVerificationException;
+use Stripe\Webhook;
 
 class WebhookMiddleware
 {
@@ -19,25 +19,19 @@ class WebhookMiddleware
      * WebhookMiddleware constructor.
      *
      * @param array<string, string> $endpointSecrets
-     * @param int $tolerance
-     * @param MemoryIdempotencyStore $idempotencyStore
-     * @param int|null $defaultTtl
-     * @param Stages|null $stage
      */
     public function __construct(
         private array $endpointSecrets,
         private int $tolerance,
         private MemoryIdempotencyStore $idempotencyStore,
         private ?int $defaultTtl = 172800, // 48 hours default
-        ?Stages $stage = null
+        ?Stages $stage = null,
     ) {
         $this->setStageMode($stage);
     }
 
     /**
      * Set the stage mode for the webhook middleware.
-     *
-     * @param Stages $stage
      */
     public function setStageMode(?Stages $stage): void
     {
@@ -63,8 +57,6 @@ class WebhookMiddleware
 
     /**
      * Get current stage
-     *
-     * @return Stages
      */
     public function getStage(): Stages
     {
@@ -83,12 +75,10 @@ class WebhookMiddleware
 
     /**
      * Check if current stage is production
-     *
-     * @return bool
      */
     public function isProductionStage(): bool
     {
-        return in_array($this->stage, [Stages::PROD, Stages::PRODUCTION], true);
+        return \in_array($this->stage, [Stages::PROD, Stages::PRODUCTION], true);
     }
 
     /**
@@ -131,7 +121,7 @@ class WebhookMiddleware
                 $payload,
                 $sigHeader,
                 $this->endpointSecret,
-                $this->tolerance
+                $this->tolerance,
             );
 
             /** @var array<string, mixed> $eventArr */
@@ -141,7 +131,7 @@ class WebhookMiddleware
             throw new SignatureVerificationException(
                 'Webhook signature verification failed: ' . $e->getMessage(),
                 $e->getCode(),
-                $e
+                $e,
             );
         }
     }
@@ -150,7 +140,6 @@ class WebhookMiddleware
      * Set default TTL for processed events
      *
      * @param int|null $ttl TTL in seconds, null for no expiration
-     * @return void
      */
     public function setDefaultTtl(?int $ttl): void
     {
@@ -161,7 +150,6 @@ class WebhookMiddleware
      * Set tolerance for timestamp verification
      *
      * @param int $tolerance Tolerance in seconds
-     * @return void
      */
     public function setTolerance(int $tolerance): void
     {
@@ -170,8 +158,6 @@ class WebhookMiddleware
 
     /**
      * Get current tolerance setting
-     *
-     * @return int
      */
     public function getTolerance(): int
     {

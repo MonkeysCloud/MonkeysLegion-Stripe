@@ -45,7 +45,7 @@ class CheckoutSession extends StripeWrapper implements CheckoutSessionInterface
         return $this->handle(function () use ($sessionId, $params) {
             $this->ensureStripeClient();
             return $this->stripe->checkout->sessions->allLineItems($sessionId, $params ?: null);
-        }, 'checkout.sessions', 'lineItems', array_merge(['id' => $sessionId], $params));
+        }, 'checkout.sessions', 'lineItems', \array_merge(['id' => $sessionId], $params));
     }
 
     public function getCheckoutUrl(array $params): string
@@ -59,7 +59,7 @@ class CheckoutSession extends StripeWrapper implements CheckoutSessionInterface
         return $this->handle(function () use ($sessionId) {
             $this->ensureStripeClient();
             $session = $this->stripe->checkout->sessions->retrieve($sessionId);
-            return in_array($session->status, ['complete', 'open']);
+            return \in_array($session->status, ['complete', 'open']);
         }, 'checkout.sessions', 'retrieve', ['id' => $sessionId]);
     }
 

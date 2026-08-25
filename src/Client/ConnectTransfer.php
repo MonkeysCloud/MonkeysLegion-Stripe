@@ -36,7 +36,7 @@ class ConnectTransfer extends StripeWrapper implements ConnectTransferInterface
             $this->ensureStripeClient();
 
             return $this->stripe->transfers->update($transferId, $params);
-        }, 'transfers', 'update', array_merge(['id' => $transferId], $params));
+        }, 'transfers', 'update', \array_merge(['id' => $transferId], $params));
     }
 
     public function listTransfers(array $params = []): Collection

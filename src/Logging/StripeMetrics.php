@@ -33,7 +33,7 @@ class StripeMetrics
         private ?LoggerInterface $logger = null,
     ) {
         $this->logger ??= new Logger(handlers: [new NullHandler()]);
-        $this->startTime = time();
+        $this->startTime = \time();
     }
 
     /**
@@ -61,14 +61,14 @@ class StripeMetrics
                 'error' => 0,
                 'latency_total' => 0.0,
                 'latency_max' => 0.0,
-                'latency_min' => PHP_FLOAT_MAX,
+                'latency_min' => \PHP_FLOAT_MAX,
             ];
         }
 
         $this->calls[$key]['total']++;
         $this->calls[$key]['latency_total'] += $latencyMs;
-        $this->calls[$key]['latency_max'] = max($this->calls[$key]['latency_max'], $latencyMs);
-        $this->calls[$key]['latency_min'] = min($this->calls[$key]['latency_min'], $latencyMs);
+        $this->calls[$key]['latency_max'] = \max($this->calls[$key]['latency_max'], $latencyMs);
+        $this->calls[$key]['latency_min'] = \min($this->calls[$key]['latency_min'], $latencyMs);
 
         if ($success) {
             $this->calls[$key]['success']++;
@@ -79,7 +79,7 @@ class StripeMetrics
         $this->logger->debug("StripeMetrics: Recorded {$key}", [
             'resource' => $resource,
             'operation' => $operation,
-            'latency_ms' => round($latencyMs, 2),
+            'latency_ms' => \round($latencyMs, 2),
             'success' => $success,
             'error_code' => $errorCode,
         ]);
@@ -113,7 +113,7 @@ class StripeMetrics
             $totalSuccess += $data['success'];
             $totalErrors += $data['error'];
             $latencyTotal += $data['latency_total'];
-            $latencyMax = max($latencyMax, $data['latency_max']);
+            $latencyMax = \max($latencyMax, $data['latency_max']);
 
             $avgLatency = $data['total'] > 0 ? $data['latency_total'] / $data['total'] : 0.0;
             $errorRate = $data['total'] > 0 ? $data['error'] / $data['total'] * 100 : 0.0;
@@ -122,10 +122,10 @@ class StripeMetrics
                 'total' => $data['total'],
                 'success' => $data['success'],
                 'error' => $data['error'],
-                'avg_latency_ms' => round($avgLatency, 2),
-                'max_latency_ms' => round($data['latency_max'], 2),
-                'min_latency_ms' => round($data['latency_min'] === PHP_FLOAT_MAX ? 0.0 : $data['latency_min'], 2),
-                'error_rate' => round($errorRate, 2),
+                'avg_latency_ms' => \round($avgLatency, 2),
+                'max_latency_ms' => \round($data['latency_max'], 2),
+                'min_latency_ms' => \round($data['latency_min'] === \PHP_FLOAT_MAX ? 0.0 : $data['latency_min'], 2),
+                'error_rate' => \round($errorRate, 2),
             ];
         }
 
@@ -136,10 +136,10 @@ class StripeMetrics
             'total_calls' => $totalCalls,
             'success' => $totalSuccess,
             'errors' => $totalErrors,
-            'avg_latency_ms' => round($avgLatency, 2),
-            'max_latency_ms' => round($latencyMax, 2),
-            'error_rate' => round($errorRate, 2),
-            'uptime_seconds' => time() - $this->startTime,
+            'avg_latency_ms' => \round($avgLatency, 2),
+            'max_latency_ms' => \round($latencyMax, 2),
+            'error_rate' => \round($errorRate, 2),
+            'uptime_seconds' => \time() - $this->startTime,
             'resources' => $resources,
         ];
     }
@@ -156,18 +156,18 @@ class StripeMetrics
         $error = 0;
         $latencyTotal = 0.0;
         $latencyMax = 0.0;
-        $latencyMin = PHP_FLOAT_MAX;
+        $latencyMin = \PHP_FLOAT_MAX;
         $found = false;
 
         foreach ($this->calls as $key => $data) {
-            if (str_starts_with($key, $resource . '.')) {
+            if (\str_starts_with($key, $resource . '.')) {
                 $found = true;
                 $total += $data['total'];
                 $success += $data['success'];
                 $error += $data['error'];
                 $latencyTotal += $data['latency_total'];
-                $latencyMax = max($latencyMax, $data['latency_max']);
-                $latencyMin = min($latencyMin, $data['latency_min']);
+                $latencyMax = \max($latencyMax, $data['latency_max']);
+                $latencyMin = \min($latencyMin, $data['latency_min']);
             }
         }
 
@@ -182,10 +182,10 @@ class StripeMetrics
             'total' => $total,
             'success' => $success,
             'error' => $error,
-            'avg_latency_ms' => round($avgLatency, 2),
-            'max_latency_ms' => round($latencyMax, 2),
-            'min_latency_ms' => round($latencyMin === PHP_FLOAT_MAX ? 0.0 : $latencyMin, 2),
-            'error_rate' => round($errorRate, 2),
+            'avg_latency_ms' => \round($avgLatency, 2),
+            'max_latency_ms' => \round($latencyMax, 2),
+            'min_latency_ms' => \round($latencyMin === \PHP_FLOAT_MAX ? 0.0 : $latencyMin, 2),
+            'error_rate' => \round($errorRate, 2),
         ];
     }
 
@@ -201,19 +201,19 @@ class StripeMetrics
         $error = 0;
         $latencyTotal = 0.0;
         $latencyMax = 0.0;
-        $latencyMin = PHP_FLOAT_MAX;
+        $latencyMin = \PHP_FLOAT_MAX;
         $found = false;
 
         foreach ($this->calls as $key => $data) {
-            $parts = explode('.', $key);
+            $parts = \explode('.', $key);
             if (isset($parts[1]) && $parts[1] === $operation) {
                 $found = true;
                 $total += $data['total'];
                 $success += $data['success'];
                 $error += $data['error'];
                 $latencyTotal += $data['latency_total'];
-                $latencyMax = max($latencyMax, $data['latency_max']);
-                $latencyMin = min($latencyMin, $data['latency_min']);
+                $latencyMax = \max($latencyMax, $data['latency_max']);
+                $latencyMin = \min($latencyMin, $data['latency_min']);
             }
         }
 
@@ -228,10 +228,10 @@ class StripeMetrics
             'total' => $total,
             'success' => $success,
             'error' => $error,
-            'avg_latency_ms' => round($avgLatency, 2),
-            'max_latency_ms' => round($latencyMax, 2),
-            'min_latency_ms' => round($latencyMin === PHP_FLOAT_MAX ? 0.0 : $latencyMin, 2),
-            'error_rate' => round($errorRate, 2),
+            'avg_latency_ms' => \round($avgLatency, 2),
+            'max_latency_ms' => \round($latencyMax, 2),
+            'min_latency_ms' => \round($latencyMin === \PHP_FLOAT_MAX ? 0.0 : $latencyMin, 2),
+            'error_rate' => \round($errorRate, 2),
         ];
     }
 
@@ -241,7 +241,7 @@ class StripeMetrics
     public function reset(): void
     {
         $this->calls = [];
-        $this->startTime = time();
+        $this->startTime = \time();
     }
 
     /**
@@ -258,7 +258,7 @@ class StripeMetrics
         $inserted = 0;
 
         foreach ($this->calls as $key => $data) {
-            $parts = explode('.', $key);
+            $parts = \explode('.', $key);
             $resource = $parts[0] ?? 'unknown';
             $operation = $parts[1] ?? 'unknown';
 
@@ -274,17 +274,17 @@ class StripeMetrics
                     'total' => $data['total'],
                     'success' => $data['success'],
                     'error' => $data['error'],
-                    'avgLatency' => round($avgLatency, 2),
-                    'maxLatency' => round($data['latency_max'], 2),
-                    'minLatency' => round($data['latency_min'] === PHP_FLOAT_MAX ? 0.0 : $data['latency_min'], 2),
-                    'errorRate' => round($errorRate, 2),
-                ]
+                    'avgLatency' => \round($avgLatency, 2),
+                    'maxLatency' => \round($data['latency_max'], 2),
+                    'minLatency' => \round($data['latency_min'] === \PHP_FLOAT_MAX ? 0.0 : $data['latency_min'], 2),
+                    'errorRate' => \round($errorRate, 2),
+                ],
             );
 
             $inserted++;
         }
 
-        $this->logger->info("StripeMetrics: Flushed metrics to database", [
+        $this->logger->info('StripeMetrics: Flushed metrics to database', [
             'rows_inserted' => $inserted,
         ]);
 
@@ -297,22 +297,22 @@ class StripeMetrics
     public static function getCreateTableSQL(): string
     {
         return <<<'SQL'
-CREATE TABLE IF NOT EXISTS stripe_metrics (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    resource VARCHAR(64) NOT NULL,
-    operation VARCHAR(64) NOT NULL,
-    total_calls INT UNSIGNED NOT NULL DEFAULT 0,
-    success_count INT UNSIGNED NOT NULL DEFAULT 0,
-    error_count INT UNSIGNED NOT NULL DEFAULT 0,
-    avg_latency_ms DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    max_latency_ms DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    min_latency_ms DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    error_rate DECIMAL(5,2) NOT NULL DEFAULT 0.00,
-    recorded_at DATETIME NOT NULL,
-    INDEX idx_resource (resource),
-    INDEX idx_operation (operation),
-    INDEX idx_recorded_at (recorded_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-SQL;
+            CREATE TABLE IF NOT EXISTS stripe_metrics (
+                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                resource VARCHAR(64) NOT NULL,
+                operation VARCHAR(64) NOT NULL,
+                total_calls INT UNSIGNED NOT NULL DEFAULT 0,
+                success_count INT UNSIGNED NOT NULL DEFAULT 0,
+                error_count INT UNSIGNED NOT NULL DEFAULT 0,
+                avg_latency_ms DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                max_latency_ms DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                min_latency_ms DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+                error_rate DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+                recorded_at DATETIME NOT NULL,
+                INDEX idx_resource (resource),
+                INDEX idx_operation (operation),
+                INDEX idx_recorded_at (recorded_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+            SQL;
     }
 }

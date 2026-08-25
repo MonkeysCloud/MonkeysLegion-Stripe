@@ -223,7 +223,7 @@ enum Currency: string
             self::BYN => 'Br',
             self::ISK => 'kr',
             self::MKD => 'ден',
-            default => strtoupper($this->value),
+            default => \strtoupper($this->value),
         };
     }
 
@@ -235,7 +235,7 @@ enum Currency: string
      */
     public function toDisplay(int $amount): float
     {
-        $divisor = pow(10, $this->decimalPlaces());
+        $divisor = \pow(10, $this->decimalPlaces());
         return $amount / $divisor;
     }
 
@@ -247,8 +247,8 @@ enum Currency: string
      */
     public function toAmount(float $display): int
     {
-        $divisor = pow(10, $this->decimalPlaces());
-        return (int) round($display * $divisor);
+        $divisor = \pow(10, $this->decimalPlaces());
+        return (int) \round($display * $divisor);
     }
 
     /**
@@ -261,7 +261,7 @@ enum Currency: string
     {
         $display = $this->toDisplay($amount);
         $decimals = $this->decimalPlaces();
-        $formatted = number_format($display, $decimals, '.', ',');
+        $formatted = \number_format($display, $decimals, '.', ',');
 
         return $this->symbol() . $formatted;
     }
@@ -289,6 +289,6 @@ enum Currency: string
      */
     public static function supportedCodes(): array
     {
-        return array_map(fn (Currency $c) => $c->value, self::cases());
+        return \array_map(fn (Currency $c) => $c->value, self::cases());
     }
 }

@@ -18,7 +18,7 @@ final class KeyRotateCommand extends Command
         'test'        => 'STRIPE_TEST_KEY',
         'publishable' => 'STRIPE_PUBLISHABLE_KEY',
         'webhook'     => 'STRIPE_WEBHOOK_SECRET',
-        'webhook_test' => 'STRIPE_WEBHOOK_SECRET_TEST'
+        'webhook_test' => 'STRIPE_WEBHOOK_SECRET_TEST',
     ];
 
     public function handle(): int
@@ -32,7 +32,7 @@ final class KeyRotateCommand extends Command
 
             $this->cliLine()
                 ->add('Available types: ', 'yellow')
-                ->add(implode(', ', array_keys(self::ALLOWED_KEYS)), 'cyan')
+                ->add(\implode(', ', \array_keys(self::ALLOWED_KEYS)), 'cyan')
                 ->print();
 
             return self::FAILURE;
@@ -84,32 +84,34 @@ final class KeyRotateCommand extends Command
     private function generateDefaultValue(string $keyType): string
     {
         return match ($keyType) {
-            'STRIPE_SECRET_KEY', 'STRIPE_TEST_KEY' => 'sk_test_' . bin2hex(random_bytes(24)),
-            'STRIPE_PUBLISHABLE_KEY' => 'pk_test_' . bin2hex(random_bytes(24)),
-            'STRIPE_WEBHOOK_SECRET', 'STRIPE_WEBHOOK_SECRET_TEST' => 'whsec_' . bin2hex(random_bytes(24)),
-            default => bin2hex(random_bytes(32)),
+            'STRIPE_SECRET_KEY', 'STRIPE_TEST_KEY' => 'sk_test_' . \bin2hex(\random_bytes(24)),
+            'STRIPE_PUBLISHABLE_KEY' => 'pk_test_' . \bin2hex(\random_bytes(24)),
+            'STRIPE_WEBHOOK_SECRET', 'STRIPE_WEBHOOK_SECRET_TEST' => 'whsec_' . \bin2hex(\random_bytes(24)),
+            default => \bin2hex(\random_bytes(32)),
         };
     }
 
     private function getEnvFile(string $stage): string
     {
-        $base = base_path() . '/.env';
+        $base = \base_path() . '/.env';
         return $stage === 'dev' ? $base : $base . '.' . $stage;
     }
 
     private function readKey(string $keyName, string $envFile): ?string
     {
-        if (!file_exists($envFile)) {
+        if (!\file_exists($envFile)) {
             return null;
         }
 
-        $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        $lines = \file($envFile, \FILE_IGNORE_NEW_LINES | \FILE_SKIP_EMPTY_LINES);
         foreach ($lines as $line) {
-            if (strpos(trim($line), '#') === 0) continue;
-            if (strpos($line, '=') !== false) {
-                [$k, $v] = explode('=', $line, 2);
-                if (trim($k) === $keyName) {
-                    return trim($v);
+            if (\strpos(\trim($line), '#') === 0) {
+                continue;
+            }
+            if (\strpos($line, '=') !== false) {
+                [$k, $v] = \explode('=', $line, 2);
+                if (\trim($k) === $keyName) {
+                    return \trim($v);
                 }
             }
         }
@@ -119,19 +121,21 @@ final class KeyRotateCommand extends Command
     private function saveKey(string $key, string $keyName, string $envFile): void
     {
         // ...existing code from KeyGenerateCommand...
-        $dir = dirname($envFile);
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
+        $dir = \dirname($envFile);
+        if (!\is_dir($dir)) {
+            \mkdir($dir, 0o755, true);
         }
 
         $env = [];
-        if (file_exists($envFile)) {
-            $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (\file_exists($envFile)) {
+            $lines = \file($envFile, \FILE_IGNORE_NEW_LINES | \FILE_SKIP_EMPTY_LINES);
             foreach ($lines as $line) {
-                if (strpos(trim($line), '#') === 0) continue;
-                if (strpos($line, '=') !== false) {
-                    [$k, $v] = explode('=', $line, 2);
-                    $env[trim($k)] = trim($v);
+                if (\strpos(\trim($line), '#') === 0) {
+                    continue;
+                }
+                if (\strpos($line, '=') !== false) {
+                    [$k, $v] = \explode('=', $line, 2);
+                    $env[\trim($k)] = \trim($v);
                 }
             }
         }
@@ -142,6 +146,6 @@ final class KeyRotateCommand extends Command
         foreach ($env as $k => $v) {
             $content .= "$k=$v\n";
         }
-        file_put_contents($envFile, $content);
+        \file_put_contents($envFile, $content);
     }
 }

@@ -8,7 +8,6 @@ use MonkeysLegion\Logger\Handler\NullHandler;
 use MonkeysLegion\Logger\Logger;
 use MonkeysLegion\Logger\LoggerInterface;
 use MonkeysLegion\Stripe\Interface\WebhookEventHandlerInterface;
-use MonkeysLegion\Stripe\Enum\WebhookEventTypes;
 use MonkeysLegion\Stripe\Logging\StripeLogger;
 use Stripe\Event;
 
@@ -57,32 +56,32 @@ class WebhookEventDispatcher
         }
 
         if (!isset($this->handlers[$eventType])) {
-            $this->logger->debug("WebhookEventDispatcher: No handlers registered for event type", [
+            $this->logger->debug('WebhookEventDispatcher: No handlers registered for event type', [
                 'event_type' => $eventType,
             ]);
             return $results;
         }
 
         foreach ($this->handlers[$eventType] as $handler) {
-            $handlerClass = get_class($handler);
-            $startTime = microtime(true);
+            $handlerClass = \get_class($handler);
+            $startTime = \microtime(true);
 
-            $this->logger->debug("WebhookEventDispatcher: Calling handler", [
+            $this->logger->debug('WebhookEventDispatcher: Calling handler', [
                 'handler' => $handlerClass,
                 'event_type' => $eventType,
             ]);
 
             try {
                 $result = $handler->handle($event);
-                $latencyMs = (microtime(true) - $startTime) * 1000;
+                $latencyMs = (\microtime(true) - $startTime) * 1000;
 
                 $this->stripeLogger->logWebhookProcessed($eventType, $handlerClass, true, $latencyMs);
                 $results[] = $result;
             } catch (\Throwable $e) {
-                $latencyMs = (microtime(true) - $startTime) * 1000;
+                $latencyMs = (\microtime(true) - $startTime) * 1000;
 
                 $this->stripeLogger->logWebhookProcessed($eventType, $handlerClass, false, $latencyMs);
-                $this->logger->error("WebhookEventDispatcher: Handler failed", [
+                $this->logger->error('WebhookEventDispatcher: Handler failed', [
                     'handler' => $handlerClass,
                     'event_type' => $eventType,
                     'error' => $e->getMessage(),
@@ -110,7 +109,7 @@ class WebhookEventDispatcher
      */
     public function getRegisteredEventTypes(): array
     {
-        return array_keys($this->handlers);
+        return \array_keys($this->handlers);
     }
 
     /**

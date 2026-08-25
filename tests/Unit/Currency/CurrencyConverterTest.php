@@ -17,7 +17,7 @@ class CurrencyConverterTest extends TestCase
     protected function setUp(): void
     {
         $this->converter = new CurrencyConverter(
-            $this->createStub(LoggerInterface::class)
+            $this->createStub(LoggerInterface::class),
         );
 
         // Set realistic test rates (relative to USD)

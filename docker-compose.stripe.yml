@@ -9,8 +9,6 @@ services:
       - STRIPE_API_KEY=${STRIPE_SECRET_KEY}
     ports:
       - "8424:8424"
-    depends_on:
-      - app
     networks:
       - stripe-net
 

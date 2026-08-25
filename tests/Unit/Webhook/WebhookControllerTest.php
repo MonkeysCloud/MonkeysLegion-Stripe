@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace MonkeysLegion\Stripe\Tests\Unit\Webhook;
 
-use MonkeysLegion\DI\Container;
 use MonkeysLegion\Logger\LoggerInterface;
-use MonkeysLegion\Mlc\Config as MlcConfig;
-use MonkeysLegion\Stripe\Tests\TestCase;
-use MonkeysLegion\Stripe\Webhook\WebhookController;
+use MonkeysLegion\Stripe\Enum\Stages;
 use MonkeysLegion\Stripe\Middleware\WebhookMiddleware;
 use MonkeysLegion\Stripe\Storage\MemoryIdempotencyStore;
-use MonkeysLegion\Stripe\Enum\Stages;
-use Stripe\Exception\SignatureVerificationException;
+use MonkeysLegion\Stripe\Tests\TestCase;
+use MonkeysLegion\Stripe\Webhook\WebhookController;
 use Stripe\Exception\RateLimitException;
+use Stripe\Exception\SignatureVerificationException;
 
 class WebhookControllerTest extends TestCase
 {
@@ -35,7 +33,7 @@ class WebhookControllerTest extends TestCase
             $this->webhookMiddleware,
             $this->idempotencyStore,
             $this->container,
-            $this->createStub(LoggerInterface::class)
+            $this->createStub(LoggerInterface::class),
         );
     }
 
@@ -53,7 +51,7 @@ class WebhookControllerTest extends TestCase
     {
         $payload = $this->getTestWebhookPayload();
         $sigHeader = $this->getTestSignatureHeader($payload, $this->webhookMiddleware->getEndPointSecret());
-        $eventData = json_decode($payload, true);
+        $eventData = \json_decode($payload, true);
 
         $this->webhookMiddleware->method('verifyAndProcess')
             ->willReturn($eventData);
@@ -94,8 +92,8 @@ class WebhookControllerTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Payload exceeds maximum size');
 
-        $largePayload = json_encode([
-            'data' => str_repeat('a', 129 * 1024),
+        $largePayload = \json_encode([
+            'data' => \str_repeat('a', 129 * 1024),
         ]);
 
         $this->webhookController->handle($largePayload, 'test_signature', function () {
@@ -130,7 +128,7 @@ class WebhookControllerTest extends TestCase
         $payload = $this->getTestWebhookPayload();
         $sigHeader = $this->getTestSignatureHeader(
             $payload,
-            $this->webhookMiddleware->getEndPointSecret()
+            $this->webhookMiddleware->getEndPointSecret(),
         );
 
         $this->webhookMiddleware->method('verifyAndProcess')
@@ -154,7 +152,7 @@ class WebhookControllerTest extends TestCase
             function () use (&$callbackCalled) {
                 $callbackCalled = true;
                 return 'success';
-            }
+            },
         );
     }
 
@@ -169,7 +167,7 @@ class WebhookControllerTest extends TestCase
         $payload = $this->getTestWebhookPayload();
         $sigHeader = $this->getTestSignatureHeader(
             $payload,
-            $this->webhookMiddleware->getEndPointSecret()
+            $this->webhookMiddleware->getEndPointSecret(),
         );
 
         $this->webhookMiddleware->method('verifyAndProcess')
@@ -193,7 +191,7 @@ class WebhookControllerTest extends TestCase
             function () use (&$callbackCalled) {
                 $callbackCalled = true;
                 return 'success';
-            }
+            },
         );
     }
 
@@ -205,7 +203,7 @@ class WebhookControllerTest extends TestCase
         $payload = $this->getTestWebhookPayload();
         $sigHeader = $this->getTestSignatureHeader(
             $payload,
-            $this->webhookMiddleware->getEndPointSecret()
+            $this->webhookMiddleware->getEndPointSecret(),
         );
 
         $this->webhookMiddleware->method('verifyAndProcess')
@@ -233,7 +231,7 @@ class WebhookControllerTest extends TestCase
             $this->webhookMiddleware,
             $idempotencyStore,
             $this->container,
-            $this->createStub(LoggerInterface::class)
+            $this->createStub(LoggerInterface::class),
         );
 
         $this->assertTrue($controller->isEventProcessed($eventId));
@@ -252,7 +250,7 @@ class WebhookControllerTest extends TestCase
             $this->webhookMiddleware,
             $idempotencyStore,
             $this->container,
-            $this->createStub(LoggerInterface::class)
+            $this->createStub(LoggerInterface::class),
         );
 
         $controller->removeProcessedEvent($eventId);
@@ -270,7 +268,7 @@ class WebhookControllerTest extends TestCase
             $webhookMiddleware,
             $this->idempotencyStore,
             $this->container,
-            $this->createStub(LoggerInterface::class)
+            $this->createStub(LoggerInterface::class),
         );
         $controller->setStage(Stages::TESTING);
         $controller->setBackoff(0);
