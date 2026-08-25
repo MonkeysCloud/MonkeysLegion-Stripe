@@ -17,6 +17,7 @@ use MonkeysLegion\Stripe\Storage\Stores\SQLiteStore;
  */
 class MemoryIdempotencyStore implements IdempotencyStoreInterface
 {
+    private ?ConnectionInterface $connection;
     private IdempotencyStoreInterface $store;
 
     /**
@@ -24,10 +25,11 @@ class MemoryIdempotencyStore implements IdempotencyStoreInterface
      * registered in the DI container before this provider runs.
      */
     public function __construct(
-        private readonly ConnectionInterface $connection,
+        ?ConnectionInterface $connection = null,
         ?LoggerInterface $logger = null,
         string $tableName = 'idempotency_store',
     ) {
+        $this->connection = $connection;
         $appEnv = $_ENV['APP_ENV'] ?? 'dev';
 
         $this->store = match ($appEnv) {

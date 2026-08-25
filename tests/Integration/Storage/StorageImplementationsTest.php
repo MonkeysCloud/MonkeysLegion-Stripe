@@ -16,6 +16,10 @@ class StorageImplementationsTest extends TestCase
     {
         parent::setUp();
 
+        if (!\getenv('RUN_INTEGRATION_TESTS')) {
+            $this->markTestSkipped('Set RUN_INTEGRATION_TESTS=1 to run integration tests');
+        }
+
         // Create temporary SQLite database
         $this->tmpDbFile = \tempnam(\sys_get_temp_dir(), 'test_idempotency_') . '.db';
         $this->sqliteStore = new SQLiteStore('idempotency_store', $this->tmpDbFile);
@@ -27,7 +31,7 @@ class StorageImplementationsTest extends TestCase
         parent::tearDown();
 
         // Remove temp SQLite file if it exists
-        if (\file_exists($this->tmpDbFile)) {
+        if (isset($this->tmpDbFile) && \file_exists($this->tmpDbFile)) {
             @\unlink($this->tmpDbFile);
         }
     }

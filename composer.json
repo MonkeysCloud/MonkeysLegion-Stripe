@@ -72,13 +72,13 @@
   "minimum-stability": "dev",
   "prefer-stable": true,
   "scripts": {
-    "test": "phpunit --colors=always --no-coverage",
-    "test:unit": "phpunit --colors=always --no-coverage --testsuite Unit",
-    "test:integration": "RUN_INTEGRATION_TESTS=1 phpunit --colors=always --no-coverage --testsuite Integration",
-    "test:integration:docker": "docker compose -f docker-compose.stripe.yml up -d --wait && RUN_INTEGRATION_TESTS=1 phpunit --colors=always --no-coverage --testsuite Integration",
-    "phpstan": "phpstan analyse --ansi",
-    "cs-fix": "php-cs-fixer fix --config=.php-cs-fixer.php --ansi",
-    "cs-check": "php-cs-fixer fix --config=.php-cs-fixer.php --dry-run --ansi",
+    "test": "vendor/bin/phpunit --colors=always --no-coverage",
+    "test:unit": "vendor/bin/phpunit --colors=always --no-coverage --testsuite Unit",
+    "test:integration": "RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit --colors=always --no-coverage --testsuite Integration",
+    "test:integration:docker": "docker compose -f docker-compose.stripe.yml up -d --wait && RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit --colors=always --no-coverage --testsuite Integration",
+    "phpstan": "vendor/bin/phpstan analyse --ansi",
+    "cs-fix": "vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.php --ansi",
+    "cs-check": "vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.php --dry-run --ansi",
     "check": [
       "@phpstan",
       "@test"

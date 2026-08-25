@@ -23,6 +23,10 @@ class WebhookProcessingTest extends TestCase
     {
         parent::setUp();
 
+        if (!\getenv('RUN_INTEGRATION_TESTS')) {
+            $this->markTestSkipped('Set RUN_INTEGRATION_TESTS=1 to run integration tests');
+        }
+
         // Skip if pcntl not available (Windows, etc)
         if (!\function_exists('pcntl_fork')) {
             $this->markTestSkipped('PCNTL extension not available, skipping integration test');
@@ -72,7 +76,7 @@ class WebhookProcessingTest extends TestCase
         parent::tearDown();
 
         // Remove temp SQLite file if it exists
-        if (\file_exists($this->tmpDbFile)) {
+        if (isset($this->tmpDbFile) && \file_exists($this->tmpDbFile)) {
             @\unlink($this->tmpDbFile);
         }
     }

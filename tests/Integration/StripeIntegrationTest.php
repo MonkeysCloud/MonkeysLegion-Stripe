@@ -31,6 +31,10 @@ class StripeIntegrationTest extends TestCase
     {
         parent::setUp();
 
+        if (!\getenv('RUN_INTEGRATION_TESTS')) {
+            $this->markTestSkipped('Set RUN_INTEGRATION_TESTS=1 to run integration tests');
+        }
+
         $secretKey = \getenv('STRIPE_SECRET_KEY');
 
         if (!$secretKey) {
