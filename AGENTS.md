@@ -5,13 +5,17 @@
 Stripe integration package for the MonkeysLegion framework.
 Namespace: `MonkeysLegion\Stripe\`.
 
-- `src/Client/` — Stripe API client wrappers (Gateway, CheckoutSession, Subscription, Product, SetupIntentService)
+- `src/Client/` — Stripe API client wrappers (Gateway, CheckoutSession, Subscription, Product, SetupIntentService, Customer, Invoice, PaymentMethod, Coupon, PromotionCode, Payout, BankAccount, Connect*)
 - `src/Provider/` — DI service provider (`StripeServiceProvider`)
-- `src/Middleware/` — Webhook signature verification middleware
-- `src/Webhook/` — Webhook controller with retry logic
+- `src/Middleware/` — Webhook signature verification + Stripe rate limiter
+- `src/Webhook/` — Webhook controller with retry logic + event dispatcher
 - `src/Storage/` — Idempotency store implementations (MySQL, SQLite, InMemory)
 - `src/Interface/` — Contracts/interfaces for all services
-- `src/Enum/` — Stages enum (DEV, TEST, PROD)
+- `src/Enum/` — Stages enum (DEV, TEST, PROD), WebhookEventTypes
+- `src/Event/` — PSR-14 events (StripeEvent, ApiErrorEvent, Payment*, Subscription*, Webhook*)
+- `src/Logging/` — StripeLogger (structured logging), StripeMetrics (API call tracking)
+- `src/Currency/` — Currency enum, Money value object, CurrencyConverter
+- `src/Cli/` — CLI commands (metrics, webhook testing, idempotency cleanup, event types)
 - `src/Exceptions/` — Custom exception classes
 
 ## Must Follow

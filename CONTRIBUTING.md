@@ -77,7 +77,7 @@ This runs:
 | **PHP Version** | 8.4+ only |
 | **Code Style** | [PSR-12](https://www.php-fig.org/psr/psr-12/) |
 | **Autoloading** | [PSR-4](https://www.php-fig.org/psr/psr-4/) |
-| **Static Analysis** | PHPStan Level 9 |
+| **Static Analysis** | PHPStan Level 5 |
 | **Testing** | PHPUnit 12.x |
 | **Type System** | Strict types everywhere, PHP 8.4 features preferred |
 

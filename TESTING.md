@@ -24,12 +24,10 @@ composer test
 ### Run the Full Suite With Integration Coverage
 
 ```bash
-docker compose -f docker-compose.stripe.yml up -d --wait
 RUN_INTEGRATION_TESTS=1 STRIPE_SECRET_KEY=sk_test_xxx composer test
-docker compose -f docker-compose.stripe.yml down
 ```
 
-Or use the one-shot helper:
+Or use the one-shot helper with Docker:
 
 ```bash
 STRIPE_SECRET_KEY=sk_test_xxx composer test:integration:docker
@@ -38,10 +36,8 @@ STRIPE_SECRET_KEY=sk_test_xxx composer test:integration:docker
 ### Run Only the Integration Suite
 
 ```bash
-STRIPE_SECRET_KEY=sk_test_xxx composer test:integration
+RUN_INTEGRATION_TESTS=1 STRIPE_SECRET_KEY=sk_test_xxx composer test:integration
 ```
-
-(Requires the Stripe CLI service from `docker-compose.stripe.yml` to be up.)
 
 ### Run a Single Test File
 

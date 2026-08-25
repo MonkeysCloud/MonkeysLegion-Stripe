@@ -1,6 +1,6 @@
 # MonkeysLegion Stripe
 
-**First-class Stripe integration for the MonkeysLegion framework** — payments, subscriptions, webhooks, and checkout sessions.
+**First-class Stripe integration for the MonkeysLegion framework** — payments, subscriptions, webhooks, checkout sessions, Connect, and more.
 
 [![PHP Version](https://img.shields.io/badge/PHP-8.4%2B-777BB4?logo=php&logoColor=white)](https://php.net)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -16,7 +16,20 @@
 - **🔄 Subscriptions** — Create, retrieve, update, cancel, list, resume, search
 - **📦 Products** — Create, retrieve, update, delete, list, search
 - **🔧 Setup Intents** — Create, retrieve, confirm, cancel, list, update, validate
-- **🪝 Webhooks** — Signature verification, idempotency, retry logic with backoff
+- **👤 Customers** — Create, retrieve, update, delete, list, search, list payment methods
+- **🏦 Bank Accounts** — Create, retrieve, update, delete, list, verify
+- **🧾 Invoices** — Create, retrieve, update, delete, list, search, finalize, pay, void, send, mark uncollectible, preview
+- **💳 Payment Methods** — Create, retrieve, update, list, attach, detach
+- **🏷️ Coupons & Promotion Codes** — CRUD operations for discounts
+- **💸 Payouts** — Create, retrieve, update, list, cancel, reverse
+- **🔗 Connect** — Accounts, Account Links, Transfers, Application Fees
+- **🪝 Webhooks** — Signature verification, idempotency, retry logic, typed event dispatcher
+- **🔑 Idempotency Keys** — Generate, track, and clean up idempotency keys with TTL
+- **🚦 Rate Limiting** — Token bucket & sliding window via MonkeysLegion Rate Limit
+- **📊 Logging & Metrics** — Structured logging and API call metrics with DB persistence
+- **🌍 Multi-Currency** — Currency enum (100+ currencies), Money value object, CurrencyConverter
+- **🖥️ CLI Commands** — Metrics display, webhook testing, idempotency cleanup, event types list
+- **⚡ Event Dispatcher** — PSR-14 compliant events for payments, subscriptions, and errors
 - **📦 DI Integration** — Automatic service registration via `getDefinitions()` pattern
 - **⚙️ MLC Configuration** — Environment variable support via MLC format
 - **🗄️ Storage** — MySQL, SQLite, and InMemory idempotency stores
@@ -31,7 +44,7 @@ composer require monkeyscloud/monkeyslegion-stripe
 
 ### Register the Provider
 
-Add the provider to your application:
+The `StripeServiceProvider` is auto-discovered via `ProviderInterface`. If you need to register it manually:
 
 ```php
 use MonkeysLegion\Stripe\Provider\StripeServiceProvider;
@@ -41,6 +54,14 @@ $application = Application::create(basePath: __DIR__)
         StripeServiceProvider::class,
     ])
     ->run();
+```
+
+### Event Dispatcher Required
+
+This package requires the MonkeysLegion Events package. Make sure it is registered:
+
+```bash
+composer require monkeyscloud/monkeyslegion-events
 ```
 
 ---
@@ -56,10 +77,10 @@ stripe {
     secret_key = ${STRIPE_SECRET_KEY:-}
     test_key = ${STRIPE_TEST_KEY:-}
     publishable_key = ${STRIPE_PUBLISHABLE_KEY:-}
-    
+
     webhook_secret = ${STRIPE_WEBHOOK_SECRET:-}
     webhook_secret_test = ${STRIPE_WEBHOOK_SECRET_TEST:-}
-    
+
     api_version = ${STRIPE_API_VERSION:-2025-04-30}
     currency = ${STRIPE_CURRENCY:-usd}
     timeout = ${STRIPE_TIMEOUT:-60}
@@ -74,6 +95,8 @@ $gateway = $container->get(StripeGateway::class);
 $checkout = $container->get(CheckoutSession::class);
 $subscription = $container->get(Subscription::class);
 $product = $container->get(Product::class);
+$customer = $container->get(Customer::class);
+$invoice = $container->get(Invoice::class);
 
 // Create a payment intent
 $pi = $gateway->createPaymentIntent(1000, 'usd');  // $10.00
@@ -96,11 +119,18 @@ $session = $checkout->createCheckoutSession([
 ]);
 
 // Create a subscription
-$subscription = $subscription->createSubscription(
+$sub = $subscription->createSubscription(
     customerId: 'cus_xxx',
     priceId: 'price_xxx',
     options: ['trial_period_days' => 7]
 );
+
+// Multi-currency support
+use MonkeysLegion\Stripe\Currency\Money;
+use MonkeysLegion\Stripe\Currency\Currency;
+
+$amount = Money::fromDisplay(10.00, Currency::USD);
+$inEur = $converter->convertMoney($amount, Currency::EUR);
 ```
 
 ### 3. Webhook Handling
@@ -117,9 +147,59 @@ $result = $webhookController->handle($payload, $sigHeader, function ($event) {
         'customer.subscription.created' => handleNewSubscription($event['data']['object']),
         default => null,
     };
-    
+
     return ['status' => 'ok'];
 });
+```
+
+### 4. Typed Event Handlers
+
+```php
+use MonkeysLegion\Stripe\Interface\WebhookEventHandlerInterface;
+use Stripe\Event;
+
+class PaymentSuccessHandler implements WebhookEventHandlerInterface
+{
+    public function getEventTypes(): array
+    {
+        return ['payment_intent.succeeded'];
+    }
+
+    public function handle(Event $event): mixed
+    {
+        // Process payment...
+        return ['processed' => true];
+    }
+}
+
+// Register with the dispatcher
+$dispatcher = $container->get(WebhookEventDispatcher::class);
+$dispatcher->addHandler(new PaymentSuccessHandler());
+```
+
+### 5. Idempotency Keys
+
+```php
+$keyManager = $container->get(IdempotencyKeyManager::class);
+
+$key = $keyManager->generateKey();
+if (!$keyManager->isKeyUsed($key)) {
+    // Make Stripe API call with idempotency key
+    $keyManager->markKeyUsed($key, ttl: 86400);
+}
+```
+
+### 6. Rate Limiting
+
+```php
+$rateLimiter = $container->get(StripeRateLimiter::class);
+
+$result = $rateLimiter->execute(
+    callback: fn() => $gateway->createPaymentIntent(1000, 'usd'),
+    key: 'stripe_api',
+    maxAttempts: 100,
+    windowSeconds: 60,
+);
 ```
 
 ---
@@ -195,6 +275,17 @@ $list = $product->listProducts(['active' => true]);
 $results = $product->searchProducts('metadata["plan"]:"premium"');
 ```
 
+### Customer
+
+```php
+$customer = $customer->createCustomer(['email' => 'user@example.com']);
+$customer = $customer->retrieveCustomer('cus_xxx');
+$customer = $customer->updateCustomer('cus_xxx', ['metadata' => ['key' => 'value']]);
+$customer = $customer->deleteCustomer('cus_xxx');
+$list = $customer->listCustomers(['limit' => 10]);
+$pmList = $customer->listCustomerPaymentMethods('cus_xxx');
+```
+
 ### SetupIntentService
 
 ```php
@@ -203,6 +294,33 @@ $si = $setupIntent->retrieveSetupIntent('si_xxx');
 $si = $setupIntent->confirmSetupIntent('si_xxx', ['payment_method' => 'pm_xxx']);
 $si = $setupIntent->cancelSetupIntent('si_xxx');
 $valid = $setupIntent->isValidSetupIntent('si_xxx');
+```
+
+### Connect
+
+```php
+$account = $connectAccount->createAccount(['type' => 'express']);
+$link = $connectAccountLink->createAccountLink([...]);
+$transfer = $connectTransfer->createTransfer(['amount' => 1000, 'currency' => 'usd', 'destination' => 'acct_xxx']);
+$fee = $connectAppFee->retrieveApplicationFee('fee_xxx');
+```
+
+### Multi-Currency
+
+```php
+use MonkeysLegion\Stripe\Currency\{Currency, Money, CurrencyConverter};
+
+// Create Money objects
+$usd = Money::fromDisplay(10.00, Currency::USD);
+$jpy = Money::fromStripeAmount(1000, 'JPY');
+
+// Convert between currencies
+$converter = $container->get(CurrencyConverter::class);
+$converter->fetchRates(); // or setRates([...])
+$eur = $converter->convertMoney($usd, Currency::EUR);
+
+// Format for display
+echo $usd->format(); // "$10.00"
 ```
 
 ---
@@ -274,6 +392,29 @@ $store = new MySQLStore($connection, 'idempotency_store', $logger);
 
 ---
 
+## 🖥️ CLI Commands
+
+```bash
+# Display API metrics
+php artisan stripe:metrics
+php artisan stripe:metrics --resource=paymentIntents
+php artisan stripe:metrics --reset
+
+# Flush metrics to database
+php artisan stripe:metrics:flush
+
+# Send test webhook
+php artisan stripe:webhook:send-test --type=payment_intent.succeeded
+
+# Cleanup expired idempotency keys
+php artisan stripe:idempotency:cleanup
+
+# List available event types
+php artisan stripe:event-types --filter=charge
+```
+
+---
+
 ## 🧪 Testing
 
 ```bash
@@ -281,10 +422,10 @@ $store = new MySQLStore($connection, 'idempotency_store', $logger);
 composer test
 
 # Run integration tests (requires Stripe CLI)
-STRIPE_SECRET_KEY=sk_test_xxx composer test:integration
+RUN_INTEGRATION_TESTS=1 STRIPE_SECRET_KEY=sk_test_xxx composer test:integration
 
 # Run with Docker
-STRIPE_SECRET_KEY=sk_test_xxx composer test:integration:docker
+composer test:integration:docker
 ```
 
 See [TESTING.md](TESTING.md) for details.
@@ -305,12 +446,16 @@ See [TESTING.md](TESTING.md) for details.
 
 - **PHP 8.4+**
 - `stripe/stripe-php` ^17.3
+- `monkeyscloud/monkeyslegion-contracts` ^2.0
 - `monkeyscloud/monkeyslegion-core` ^2.0
 - `monkeyscloud/monkeyslegion-database` ^2.0
 - `monkeyscloud/monkeyslegion-di` ^2.0
+- `monkeyscloud/monkeyslegion-events` ^2.0
 - `monkeyscloud/monkeyslegion-http` ^2.0
 - `monkeyscloud/monkeyslegion-logger` ^2.0
 - `monkeyscloud/monkeyslegion-mlc` ^3.0
+- `monkeyscloud/monkeyslegion-rate-limit` ^1.0
+- `ramsey/uuid` ^4.9
 
 ---
 
