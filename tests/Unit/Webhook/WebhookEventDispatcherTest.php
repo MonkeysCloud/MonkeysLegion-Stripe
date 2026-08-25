@@ -133,7 +133,7 @@ class WebhookEventDispatcherTest extends TestCase
 
     public function testMultipleEventTypesOnOneHandler(): void
     {
-        $handler = $this->createMock(WebhookEventHandlerInterface::class);
+        $handler = $this->createStub(WebhookEventHandlerInterface::class);
         $handler->method('getEventTypes')->willReturn([
             'charge.succeeded',
             'charge.failed',

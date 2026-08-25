@@ -50,7 +50,10 @@ use MonkeysLegion\Stripe\Interface\{
     SubscriptionInterface
 };
 use MonkeysLegion\Stripe\Middleware\WebhookMiddleware;
+use MonkeysLegion\Stripe\Middleware\StripeRateLimiter;
 use MonkeysLegion\Stripe\Storage\MemoryIdempotencyStore;
+use MonkeysLegion\Stripe\Storage\IdempotencyKeyManager;
+use MonkeysLegion\Stripe\Interface\IdempotencyKeyInterface;
 use MonkeysLegion\Stripe\Webhook\WebhookEventDispatcher;
 use MonkeysLegion\Stripe\Webhook\WebhookController;
 use Stripe\StripeClient as StripePhpClient;
@@ -264,6 +267,23 @@ final class StripeServiceProvider extends AbstractServiceProvider
                 return new WebhookEventDispatcher($logger);
             },
 
+            // ── Idempotency Key Manager ──────────────────────────
+            IdempotencyKeyManager::class => static function (ContainerInterface $c): IdempotencyKeyManager {
+                $conn = self::getConnection($c);
+                $logger = self::getLogger($c);
+
+                return new IdempotencyKeyManager($conn, $logger);
+            },
+
+            IdempotencyKeyInterface::class => IdempotencyKeyManager::class,
+
+            // ── Stripe Rate Limiter ──────────────────────────────
+            StripeRateLimiter::class => static function (ContainerInterface $c): StripeRateLimiter {
+                $logger = self::getLogger($c);
+
+                return new StripeRateLimiter($logger);
+            },
+
             // ── Interface Bindings ─────────────────────────────────
             StripeGatewayInterface::class => StripeGateway::class,
             CheckoutSessionInterface::class => CheckoutSession::class,
@@ -336,6 +356,9 @@ final class StripeServiceProvider extends AbstractServiceProvider
             ConnectAccountLinkInterface::class,
             ConnectTransferInterface::class,
             ConnectApplicationFeeInterface::class,
+            IdempotencyKeyManager::class,
+            IdempotencyKeyInterface::class,
+            StripeRateLimiter::class,
         ];
     }
 

@@ -29,8 +29,10 @@
     "monkeyscloud/monkeyslegion-http": "^2.0",
     "monkeyscloud/monkeyslegion-logger": "^2.0",
     "monkeyscloud/monkeyslegion-mlc": "^3.0",
+    "monkeyscloud/monkeyslegion-rate-limit": "^1.0",
     "psr/http-client": "^1.0",
     "psr/http-message": "^2.0",
+    "ramsey/uuid": "^4.9",
     "stripe/stripe-php": "^17.3"
   },
   "require-dev": {

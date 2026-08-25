@@ -24,9 +24,12 @@
 - ✅ **Connect** — Account, Account Link, Transfer, Application Fee
 - ✅ **Webhook Events** — Event types enum, typed handler interface, dispatcher
 
+## Completed (v2 continued — idempotency & rate limiting)
+
+- ✅ **Idempotency Keys** — Generate, track, and clean up idempotency keys with TTL (database-backed)
+- ✅ **Rate Limiting** — StripeRateLimiter middleware using MonkeysLegion Rate Limit (token bucket & sliding window)
+
 ## Planned
-- **Idempotency Keys** — Generate and manage idempotency keys for API requests
-- **Rate Limiting** — Built-in rate limiting for Stripe API calls
 - **Logging** — Structured logging for all Stripe API interactions
 - **Metrics** — Track API call success rates, latency, error rates
 - **CLI Commands** — Artisan-style commands for key management and webhook testing
