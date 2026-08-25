@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Storage\Stores;
 
 use MonkeysLegion\Stripe\Interface\IdempotencyStoreInterface;

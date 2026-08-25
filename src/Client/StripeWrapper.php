@@ -78,9 +78,11 @@ abstract class StripeWrapper
     {
         $this->test_mode = $test_mode;
 
-        // Only set $stripe if a client exists for this mode
-        if (isset($this->stripeClients[(int)$this->test_mode])) {
-            $this->stripe = $this->stripeClients[(int)$this->test_mode];
+        // stripeClients[0] = test mode, stripeClients[1] = live mode
+        $index = $this->test_mode ? 0 : 1;
+
+        if (isset($this->stripeClients[$index])) {
+            $this->stripe = $this->stripeClients[$index];
         } else {
             $this->stripe = null;
         }

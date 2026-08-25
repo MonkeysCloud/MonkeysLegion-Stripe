@@ -1,8 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Interface;
 
-interface ProdcutInterface
+interface ProductInterface
 {
     /**
      * Create a new product.

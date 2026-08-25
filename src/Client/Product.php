@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Client;
 
-use MonkeysLegion\Stripe\Interface\ProdcutInterface;
+use MonkeysLegion\Stripe\Interface\ProductInterface;
 
-class Product extends StripeWrapper implements ProdcutInterface
+class Product extends StripeWrapper implements ProductInterface
 {
     public function createProduct(array $params): \Stripe\Product
     {
