@@ -30,6 +30,7 @@ use MonkeysLegion\Stripe\Client\{
     StripeGateway,
     Subscription
 };
+use MonkeysLegion\Stripe\Currency\CurrencyConverter;
 use MonkeysLegion\Stripe\Enum\Stages;
 use MonkeysLegion\Stripe\Interface\{
     BankAccountInterface,
@@ -318,6 +319,13 @@ final class StripeServiceProvider extends AbstractServiceProvider
                 return new StripeMetrics($conn, $logger);
             },
 
+            // ── Currency Converter ────────────────────────────
+            CurrencyConverter::class => static function (ContainerInterface $c): CurrencyConverter {
+                $logger = self::getLogger($c);
+
+                return new CurrencyConverter($logger);
+            },
+
             // ── Interface Bindings ─────────────────────────────────
             StripeGatewayInterface::class => StripeGateway::class,
             CheckoutSessionInterface::class => CheckoutSession::class,
@@ -395,6 +403,7 @@ final class StripeServiceProvider extends AbstractServiceProvider
             StripeRateLimiter::class,
             StripeLogger::class,
             StripeMetrics::class,
+            CurrencyConverter::class,
         ];
     }
 

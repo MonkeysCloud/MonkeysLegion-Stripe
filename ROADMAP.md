@@ -39,6 +39,9 @@
 - ✅ **CLI Commands** — stripe:metrics, stripe:metrics:flush, stripe:webhook:send-test, stripe:idempotency:cleanup, stripe:event-types
 - ✅ **Event Dispatcher** — StripeEvent, ApiErrorEvent, PaymentCreated/Succeeded/Failed, SubscriptionCreated/Cancelled, WebhookReceived events
 
+## Completed (v2 continued — multi-currency)
+
+- ✅ **Multi-Currency** — Currency enum (100+ currencies), Money value object, CurrencyConverter with live rates
+
 ## Planned
-- **Multi-Currency** — Enhanced multi-currency support with automatic conversion
 - **Webhooks Dashboard** — Admin UI for webhook event history and retry management
