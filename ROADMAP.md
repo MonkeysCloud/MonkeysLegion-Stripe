@@ -16,9 +16,12 @@
 - ✅ **MLC Configuration** — Environment variable support via MLC format
 - ✅ **Database Storage** — Idempotency store with MySQL, SQLite, InMemory backends
 
-## Planned
+## Completed (v2 continued)
 
-- **Coupons & Discounts** — Create and manage promotional codes
+- ✅ **Coupons** — Create, retrieve, update, delete, list
+- ✅ **Promotion Codes** — Create, retrieve, update, list (requires coupon)
+
+## Planned
 - **Payouts** — Manage payouts to connected accounts
 - **Connect** — Multi-party payments with Stripe Connect
 - **Webhook Events** — Event types enum and typed handlers

@@ -15,10 +15,12 @@ use MonkeysLegion\Mlc\Config as MlcConfig;
 use MonkeysLegion\Stripe\Client\{
     BankAccount,
     CheckoutSession,
+    Coupon,
     Customer,
     Invoice,
     PaymentMethod,
     Product,
+    PromotionCode,
     SetupIntentService,
     StripeGateway,
     Subscription
@@ -27,10 +29,12 @@ use MonkeysLegion\Stripe\Enum\Stages;
 use MonkeysLegion\Stripe\Interface\{
     BankAccountInterface,
     CheckoutSessionInterface,
+    CouponInterface,
     CustomerInterface,
     InvoiceInterface,
     PaymentMethodInterface,
     ProdcutInterface,
+    PromotionCodeInterface,
     SetupIntentServiceInterface,
     StripeGatewayInterface,
     SubscriptionInterface
@@ -186,6 +190,22 @@ final class StripeServiceProvider extends AbstractServiceProvider
                 return new PaymentMethod($clients, true, $logger);
             },
 
+            // ── Coupon ──────────────────────────────────────────────
+            Coupon::class => static function (ContainerInterface $c): Coupon {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+
+                return new Coupon($clients, true, $logger);
+            },
+
+            // ── Promotion Code ──────────────────────────────────────
+            PromotionCode::class => static function (ContainerInterface $c): PromotionCode {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+
+                return new PromotionCode($clients, true, $logger);
+            },
+
             // ── Interface Bindings ─────────────────────────────────
             StripeGatewayInterface::class => StripeGateway::class,
             CheckoutSessionInterface::class => CheckoutSession::class,
@@ -196,6 +216,8 @@ final class StripeServiceProvider extends AbstractServiceProvider
             BankAccountInterface::class => BankAccount::class,
             InvoiceInterface::class => Invoice::class,
             PaymentMethodInterface::class => PaymentMethod::class,
+            CouponInterface::class => Coupon::class,
+            PromotionCodeInterface::class => PromotionCode::class,
         ];
     }
 
@@ -227,6 +249,8 @@ final class StripeServiceProvider extends AbstractServiceProvider
             BankAccount::class,
             Invoice::class,
             PaymentMethod::class,
+            Coupon::class,
+            PromotionCode::class,
             StripeGatewayInterface::class,
             CheckoutSessionInterface::class,
             SubscriptionInterface::class,
@@ -236,6 +260,8 @@ final class StripeServiceProvider extends AbstractServiceProvider
             BankAccountInterface::class,
             InvoiceInterface::class,
             PaymentMethodInterface::class,
+            CouponInterface::class,
+            PromotionCodeInterface::class,
         ];
     }
 
