@@ -15,6 +15,10 @@ use MonkeysLegion\Mlc\Config as MlcConfig;
 use MonkeysLegion\Stripe\Client\{
     BankAccount,
     CheckoutSession,
+    ConnectAccount,
+    ConnectAccountLink,
+    ConnectApplicationFee,
+    ConnectTransfer,
     Coupon,
     Customer,
     Invoice,
@@ -30,6 +34,10 @@ use MonkeysLegion\Stripe\Enum\Stages;
 use MonkeysLegion\Stripe\Interface\{
     BankAccountInterface,
     CheckoutSessionInterface,
+    ConnectAccountInterface,
+    ConnectAccountLinkInterface,
+    ConnectApplicationFeeInterface,
+    ConnectTransferInterface,
     CouponInterface,
     CustomerInterface,
     InvoiceInterface,
@@ -43,6 +51,7 @@ use MonkeysLegion\Stripe\Interface\{
 };
 use MonkeysLegion\Stripe\Middleware\WebhookMiddleware;
 use MonkeysLegion\Stripe\Storage\MemoryIdempotencyStore;
+use MonkeysLegion\Stripe\Webhook\WebhookEventDispatcher;
 use MonkeysLegion\Stripe\Webhook\WebhookController;
 use Stripe\StripeClient as StripePhpClient;
 
@@ -216,6 +225,45 @@ final class StripeServiceProvider extends AbstractServiceProvider
                 return new Payout($clients, true, $logger);
             },
 
+            // ── Connect: Account ───────────────────────────────────
+            ConnectAccount::class => static function (ContainerInterface $c): ConnectAccount {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+
+                return new ConnectAccount($clients, true, $logger);
+            },
+
+            // ── Connect: Account Link ──────────────────────────────
+            ConnectAccountLink::class => static function (ContainerInterface $c): ConnectAccountLink {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+
+                return new ConnectAccountLink($clients, true, $logger);
+            },
+
+            // ── Connect: Transfer ──────────────────────────────────
+            ConnectTransfer::class => static function (ContainerInterface $c): ConnectTransfer {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+
+                return new ConnectTransfer($clients, true, $logger);
+            },
+
+            // ── Connect: Application Fee ───────────────────────────
+            ConnectApplicationFee::class => static function (ContainerInterface $c): ConnectApplicationFee {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+
+                return new ConnectApplicationFee($clients, true, $logger);
+            },
+
+            // ── Webhook Event Dispatcher ────────────────────────────
+            WebhookEventDispatcher::class => static function (ContainerInterface $c): WebhookEventDispatcher {
+                $logger = self::getLogger($c);
+
+                return new WebhookEventDispatcher($logger);
+            },
+
             // ── Interface Bindings ─────────────────────────────────
             StripeGatewayInterface::class => StripeGateway::class,
             CheckoutSessionInterface::class => CheckoutSession::class,
@@ -229,6 +277,10 @@ final class StripeServiceProvider extends AbstractServiceProvider
             CouponInterface::class => Coupon::class,
             PromotionCodeInterface::class => PromotionCode::class,
             PayoutInterface::class => Payout::class,
+            ConnectAccountInterface::class => ConnectAccount::class,
+            ConnectAccountLinkInterface::class => ConnectAccountLink::class,
+            ConnectTransferInterface::class => ConnectTransfer::class,
+            ConnectApplicationFeeInterface::class => ConnectApplicationFee::class,
         ];
     }
 
@@ -263,6 +315,11 @@ final class StripeServiceProvider extends AbstractServiceProvider
             Coupon::class,
             PromotionCode::class,
             Payout::class,
+            ConnectAccount::class,
+            ConnectAccountLink::class,
+            ConnectTransfer::class,
+            ConnectApplicationFee::class,
+            WebhookEventDispatcher::class,
             StripeGatewayInterface::class,
             CheckoutSessionInterface::class,
             SubscriptionInterface::class,
@@ -275,6 +332,10 @@ final class StripeServiceProvider extends AbstractServiceProvider
             CouponInterface::class,
             PromotionCodeInterface::class,
             PayoutInterface::class,
+            ConnectAccountInterface::class,
+            ConnectAccountLinkInterface::class,
+            ConnectTransferInterface::class,
+            ConnectApplicationFeeInterface::class,
         ];
     }
 

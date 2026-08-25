@@ -21,11 +21,10 @@
 - ✅ **Coupons** — Create, retrieve, update, delete, list
 - ✅ **Promotion Codes** — Create, retrieve, update, list (requires coupon)
 - ✅ **Payouts** — Create, retrieve, update, list, cancel, reverse
+- ✅ **Connect** — Account, Account Link, Transfer, Application Fee
+- ✅ **Webhook Events** — Event types enum, typed handler interface, dispatcher
 
 ## Planned
-
-- **Connect** — Multi-party payments with Stripe Connect
-- **Webhook Events** — Event types enum and typed handlers
 - **Idempotency Keys** — Generate and manage idempotency keys for API requests
 - **Rate Limiting** — Built-in rate limiting for Stripe API calls
 - **Logging** — Structured logging for all Stripe API interactions
