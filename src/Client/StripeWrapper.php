@@ -7,8 +7,10 @@ namespace MonkeysLegion\Stripe\Client;
 use MonkeysLegion\Logger\Handler\NullHandler;
 use MonkeysLegion\Logger\Logger;
 use MonkeysLegion\Logger\LoggerInterface;
+use MonkeysLegion\Stripe\Event\{ApiErrorEvent, StripeEvent};
 use MonkeysLegion\Stripe\Logging\StripeLogger;
 use MonkeysLegion\Stripe\Logging\StripeMetrics;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
 use RuntimeException;
@@ -21,6 +23,7 @@ abstract class StripeWrapper
     private LoggerInterface $logger;
     protected StripeLogger $stripeLogger;
     protected ?StripeMetrics $metrics;
+    protected ?EventDispatcherInterface $eventDispatcher;
 
     /**
      * @param array<int, StripeClient> $stripeClients
@@ -30,12 +33,14 @@ abstract class StripeWrapper
         bool $test_mode = true,
         ?LoggerInterface $logger = null,
         ?StripeMetrics $metrics = null,
+        ?EventDispatcherInterface $eventDispatcher = null,
     ) {
         $this->stripeClients = $stripeClients;
         $this->setTestMode($test_mode);
         $this->logger = $logger ?? new Logger(handlers: [new NullHandler()]);
         $this->stripeLogger = new StripeLogger($this->logger);
         $this->metrics = $metrics;
+        $this->eventDispatcher = $eventDispatcher;
     }
 
     public function setLogger(LoggerInterface $logger): void
@@ -47,6 +52,11 @@ abstract class StripeWrapper
     public function setMetrics(?StripeMetrics $metrics): void
     {
         $this->metrics = $metrics;
+    }
+
+    public function setEventDispatcher(EventDispatcherInterface $dispatcher): void
+    {
+        $this->eventDispatcher = $dispatcher;
     }
 
     public function getStripeClient(): ?StripeClient
@@ -112,6 +122,17 @@ abstract class StripeWrapper
                 $this->metrics->record($resource, $operation, $latencyMs, true);
             }
 
+            // Dispatch success event
+            if ($this->eventDispatcher !== null) {
+                $this->eventDispatcher->dispatch(new StripeEvent(
+                    resource: $resource,
+                    operation: $operation,
+                    latencyMs: $latencyMs,
+                    objectId: $objectId,
+                    mode: $mode,
+                ));
+            }
+
             return $result;
         } catch (ApiErrorException $e) {
             $latencyMs = (microtime(true) - $startTime) * 1000;
@@ -133,6 +154,17 @@ abstract class StripeWrapper
                     false,
                     $e->getError()->code ?? null,
                 );
+            }
+
+            // Dispatch error event
+            if ($this->eventDispatcher !== null) {
+                $this->eventDispatcher->dispatch(new ApiErrorEvent(
+                    errorCode: $e->getError()->code ?? 'unknown',
+                    httpStatus: $e->getError()->httpStatus ?? null,
+                    requestId: $e->getError()->requestId ?? null,
+                    latencyMs: $latencyMs,
+                    mode: $mode,
+                ));
             }
 
             throw new RuntimeException("Stripe error: " . $e->getMessage(), $e->getCode(), $e);

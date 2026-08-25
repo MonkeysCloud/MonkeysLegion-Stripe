@@ -34,8 +34,11 @@
 - ✅ **Logging** — StripeLogger with structured logging for API calls, webhooks, and idempotency events
 - ✅ **Metrics** — StripeMetrics tracking call counts, latency, success/error rates with DB persistence
 
+## Completed (v2 continued — CLI & event dispatcher)
+
+- ✅ **CLI Commands** — stripe:metrics, stripe:metrics:flush, stripe:webhook:send-test, stripe:idempotency:cleanup, stripe:event-types
+- ✅ **Event Dispatcher** — StripeEvent, ApiErrorEvent, PaymentCreated/Succeeded/Failed, SubscriptionCreated/Cancelled, WebhookReceived events
+
 ## Planned
-- **CLI Commands** — Artisan-style commands for key management and webhook testing
-- **Event Dispatcher** — Fire events for payment success, failure, subscription changes
 - **Multi-Currency** — Enhanced multi-currency support with automatic conversion
 - **Webhooks Dashboard** — Admin UI for webhook event history and retry management

@@ -23,9 +23,11 @@
   "require": {
     "php": "^8.4",
     "ext-pdo": "*",
+    "monkeyscloud/monkeyslegion-contracts": "^2.0",
     "monkeyscloud/monkeyslegion-core": "^2.0",
     "monkeyscloud/monkeyslegion-database": "^2.0",
     "monkeyscloud/monkeyslegion-di": "^2.0",
+    "monkeyscloud/monkeyslegion-events": "^2.0",
     "monkeyscloud/monkeyslegion-http": "^2.0",
     "monkeyscloud/monkeyslegion-logger": "^2.0",
     "monkeyscloud/monkeyslegion-mlc": "^3.0",

@@ -58,6 +58,7 @@ use MonkeysLegion\Stripe\Storage\IdempotencyKeyManager;
 use MonkeysLegion\Stripe\Interface\IdempotencyKeyInterface;
 use MonkeysLegion\Stripe\Webhook\WebhookEventDispatcher;
 use MonkeysLegion\Stripe\Webhook\WebhookController;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Stripe\StripeClient as StripePhpClient;
 
 /**
@@ -138,128 +139,144 @@ final class StripeServiceProvider extends AbstractServiceProvider
             StripeGateway::class => static function (ContainerInterface $c): StripeGateway {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new StripeGateway($clients, true, $logger);
+                return new StripeGateway($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Setup Intent Service ──────────────────────────────
             SetupIntentService::class => static function (ContainerInterface $c): SetupIntentService {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new SetupIntentService($clients, true, $logger);
+                return new SetupIntentService($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Checkout Session ──────────────────────────────────
             CheckoutSession::class => static function (ContainerInterface $c): CheckoutSession {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new CheckoutSession($clients, true, $logger);
+                return new CheckoutSession($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Subscription ──────────────────────────────────────
             Subscription::class => static function (ContainerInterface $c): Subscription {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new Subscription($clients, true, $logger);
+                return new Subscription($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Product ───────────────────────────────────────────
             Product::class => static function (ContainerInterface $c): Product {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new Product($clients, true, $logger);
+                return new Product($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Customer ──────────────────────────────────────────
             Customer::class => static function (ContainerInterface $c): Customer {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new Customer($clients, true, $logger);
+                return new Customer($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Bank Account ───────────────────────────────────────
             BankAccount::class => static function (ContainerInterface $c): BankAccount {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new BankAccount($clients, true, $logger);
+                return new BankAccount($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Invoice ────────────────────────────────────────────
             Invoice::class => static function (ContainerInterface $c): Invoice {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new Invoice($clients, true, $logger);
+                return new Invoice($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Payment Method ─────────────────────────────────────
             PaymentMethod::class => static function (ContainerInterface $c): PaymentMethod {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new PaymentMethod($clients, true, $logger);
+                return new PaymentMethod($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Coupon ──────────────────────────────────────────────
             Coupon::class => static function (ContainerInterface $c): Coupon {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new Coupon($clients, true, $logger);
+                return new Coupon($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Promotion Code ──────────────────────────────────────
             PromotionCode::class => static function (ContainerInterface $c): PromotionCode {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new PromotionCode($clients, true, $logger);
+                return new PromotionCode($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Payout ─────────────────────────────────────────────
             Payout::class => static function (ContainerInterface $c): Payout {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new Payout($clients, true, $logger);
+                return new Payout($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Connect: Account ───────────────────────────────────
             ConnectAccount::class => static function (ContainerInterface $c): ConnectAccount {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new ConnectAccount($clients, true, $logger);
+                return new ConnectAccount($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Connect: Account Link ──────────────────────────────
             ConnectAccountLink::class => static function (ContainerInterface $c): ConnectAccountLink {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new ConnectAccountLink($clients, true, $logger);
+                return new ConnectAccountLink($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Connect: Transfer ──────────────────────────────────
             ConnectTransfer::class => static function (ContainerInterface $c): ConnectTransfer {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new ConnectTransfer($clients, true, $logger);
+                return new ConnectTransfer($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Connect: Application Fee ───────────────────────────
             ConnectApplicationFee::class => static function (ContainerInterface $c): ConnectApplicationFee {
                 $clients = self::getStripeClients($c);
                 $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
 
-                return new ConnectApplicationFee($clients, true, $logger);
+                return new ConnectApplicationFee($clients, true, $logger, null, $dispatcher);
             },
 
             // ── Webhook Event Dispatcher ────────────────────────────
@@ -427,6 +444,25 @@ final class StripeServiceProvider extends AbstractServiceProvider
             $c->get('stripe.client.test'),
             $c->get('stripe.client.live'),
         ];
+    }
+
+    /**
+     * Get event dispatcher from container.
+     *
+     * Throws \RuntimeException if the EventDispatcher is not registered.
+     * The main application must register the EventProvider (monkeyslegion-events).
+     */
+    private static function getEventDispatcher(ContainerInterface $c): EventDispatcherInterface
+    {
+        if (!$c->has(EventDispatcherInterface::class)) {
+            throw new \RuntimeException(
+                'EventDispatcherInterface is not registered in the container. '
+                . 'Please register the MonkeysLegion Events provider (EventProvider) in your application. '
+                . 'Install: composer require monkeyscloud/monkeyslegion-events'
+            );
+        }
+
+        return $c->get(EventDispatcherInterface::class);
     }
 
     /**
