@@ -1,14 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Interface;
 
-interface ProdcutInterface
+interface ProductInterface
 {
     /**
      * Create a new product.
      *
      * @param array<string, mixed> $params Parameters for the product.
-     * @return \Stripe\Product
      * @throws \Exception if the creation fails
      */
     public function createProduct(array $params): \Stripe\Product;
@@ -18,7 +19,6 @@ interface ProdcutInterface
      *
      * @param string $productId The ID of the product to retrieve.
      * @param array<string, mixed> $options Optional parameters for retrieval.
-     * @return \Stripe\Product
      * @throws \Exception if the retrieval fails
      */
     public function retrieveProduct(string $productId, array $options = []): \Stripe\Product;
@@ -28,7 +28,6 @@ interface ProdcutInterface
      *
      * @param string $productId The ID of the product to update.
      * @param array<string, mixed> $params Parameters to update the product with.
-     * @return \Stripe\Product
      * @throws \Exception if the update fails
      */
     public function updateProduct(string $productId, array $params): \Stripe\Product;
@@ -38,7 +37,6 @@ interface ProdcutInterface
      *
      * @param string $productId The ID of the product to delete.
      * @param array<string, mixed> $options Optional parameters for deletion.
-     * @return \Stripe\Product
      * @throws \Exception if the deletion fails
      */
     public function deleteProduct(string $productId, array $options = []): \Stripe\Product;

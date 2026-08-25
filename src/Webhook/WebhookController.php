@@ -1,13 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Webhook;
 
-use MonkeysLegion\Logger\Contracts\MonkeysLoggerInterface;
+use MonkeysLegion\DI\Contracts\ContainerInterface;
+use MonkeysLegion\Logger\Handler\NullHandler;
+use MonkeysLegion\Logger\Logger;
+use MonkeysLegion\Logger\LoggerInterface;
+use MonkeysLegion\Mlc\Config as MlcConfig;
 use MonkeysLegion\Stripe\Controller\Controller;
 use MonkeysLegion\Stripe\Enum\Stages;
 use MonkeysLegion\Stripe\Exceptions\EventAlreadyProcessedException;
 use MonkeysLegion\Stripe\Middleware\WebhookMiddleware;
-use MonkeysLegion\Stripe\Service\ServiceContainer;
 use MonkeysLegion\Stripe\Storage\MemoryIdempotencyStore;
 use Stripe\Exception\ApiConnectionException;
 use Stripe\Exception\ApiErrorException;
@@ -16,40 +21,44 @@ use Stripe\Exception\SignatureVerificationException;
 
 class WebhookController extends Controller
 {
-    private int $timeout = 60; // Default timeout for webhook processing
-    private int $retries = 3; // Default number of retries for webhook processing
-    private int $backoff = 60; // Initial backoff time in seconds
+    private int $timeout = 60;
+    private int $retries = 3;
+    private int $backoff = 60;
     private Stages $stage;
-    private int $maxPayloadSize = 128 * 1024;
+    private int $maxPayloadSize = 131072; // 128 KB
 
     /**
      * WebhookController constructor.
      *
      * @param WebhookMiddleware $webhookMiddleware Middleware for handling webhook verification
      * @param MemoryIdempotencyStore $idempotencyStore Store for idempotency checks
-     * @param ServiceContainer $c Service container for dependency injection
+     * @param ContainerInterface $c Service container for dependency injection
+     * @param LoggerInterface|null $logger PSR-3 logger
      */
     public function __construct(
         private WebhookMiddleware $webhookMiddleware,
         private MemoryIdempotencyStore $idempotencyStore,
-        ServiceContainer $c,
-        private ?MonkeysLoggerInterface $logger = null
+        ContainerInterface $c,
+        private ?LoggerInterface $logger = null,
     ) {
         // Set the app stage
         $this->stage = $this->webhookMiddleware->getStage();
 
-        // Set configurations from service container
-        $config = $c->getConfig('stripe');
-        $this->timeout = is_numeric($config['timeout']) ? (int)$config['timeout'] : $this->timeout;
-        $this->retries = is_numeric($config['webhook_retries']) ? (int)$config['webhook_retries'] : $this->retries;
-        $this->backoff = isset($config['backoff']) && is_numeric($config['backoff']) ? (int)$config['backoff'] : $this->backoff;
-        $this->maxPayloadSize = is_numeric($config['max_payload_size']) ? (int)$config['max_payload_size'] : $this->maxPayloadSize;
+        // Default to null logger
+        $this->logger ??= new Logger(handlers: [new NullHandler()]);
+
+        // Read configuration from MLC
+        /** @var MlcConfig $mlc */
+        $mlc = $c->get(MlcConfig::class);
+
+        $this->timeout = $mlc->getInt('stripe.timeout', 60);
+        $this->retries = $mlc->getInt('stripe.webhook_retries', 3);
+        $this->backoff = $mlc->getInt('stripe.backoff', 60);
+        $this->maxPayloadSize = $mlc->getInt('stripe.max_payload_size', 131072);
     }
 
     /**
      * Set the stage for this controller
-     *
-     * @param Stages $stage
      */
     public function setStage(Stages $stage): void
     {
@@ -58,48 +67,62 @@ class WebhookController extends Controller
 
     /**
      * Get current stage
-     *
-     * @return Stages
      */
     public function getStage(): Stages
     {
         return $this->stage;
     }
 
+    /**
+     * Set the backoff time in seconds (for testing).
+     */
+    public function setBackoff(int $backoff): void
+    {
+        $this->backoff = $backoff;
+    }
+
+    /**
+     * Set the max retries (for testing).
+     */
+    public function setRetries(int $retries): void
+    {
+        $this->retries = $retries;
+    }
+
+    /**
+     * Set the idempotency store.
+     */
     public function setIdempotencyStore(MemoryIdempotencyStore $store): void
     {
         $this->idempotencyStore = $store;
     }
 
+    /**
+     * Get the idempotency store.
+     */
     public function getIdempotencyStore(): MemoryIdempotencyStore
     {
         return $this->idempotencyStore;
     }
 
     /**
-     * Check if retries should be enabled for current stage
-     * Dev stage: no retries, Test stage: yes retries (instant), Prod stage: yes retries (with backoff)
-     *
-     * @return bool
+     * Check if retries should be enabled for current stage.
      */
     private function shouldRetry(): bool
     {
-        return in_array($this->stage, [Stages::TEST, Stages::TESTING, Stages::PROD, Stages::PRODUCTION], true);
+        return \in_array($this->stage, [Stages::TEST, Stages::TESTING, Stages::PROD, Stages::PRODUCTION], true);
     }
 
     /**
-     * Check if backoff should be used for retries
-     * Dev stage: no backoff (no retries), Test stage: no backoff (instant retry), Prod stage: yes backoff
-     *
-     * @return bool
+     * Check if backoff should be used for retries.
      */
     private function shouldUseBackoff(): bool
     {
-        return in_array($this->stage, [Stages::PROD, Stages::PRODUCTION], true);
+        return \in_array($this->stage, [Stages::PROD, Stages::PRODUCTION], true);
     }
 
     /**
-     * Handle incoming webhook payload and signature header
+     * Handle incoming webhook payload and signature header.
      *
      * @param string $payload Raw request body
      * @param string $sigHeader Stripe-Signature header
@@ -111,11 +134,12 @@ class WebhookController extends Controller
      */
     public function handle(string $payload, string $sigHeader, callable $callback): mixed
     {
-        $this->payload_check($payload);
-        $this->logger?->smartLog("WebhookController: Received payload for processing.", [
-            'payload_length' => strlen($payload),
+        $this->payloadCheck($payload);
+
+        $this->logger->info('WebhookController: Received payload for processing.', [
+            'payload_length' => \strlen($payload),
             'sig_header' => $sigHeader,
-            'stage' => $this->stage->value
+            'stage' => $this->stage->value,
         ]);
 
         $retryCount = 0;
@@ -124,86 +148,89 @@ class WebhookController extends Controller
         while ($retryCount <= $maxRetries) {
             try {
                 // Use timeout if pcntl is available, regardless of stage
-                if (function_exists('pcntl_fork')) {
-                    $this->logger?->smartLog("WebhookController: Using timeout for stage {$this->stage->value}");
+                if (\function_exists('pcntl_fork')) {
+                    $this->logger->debug("WebhookController: Using timeout for stage {$this->stage->value}");
                     $result = $this->executeWithTimeout(function () use ($payload, $sigHeader) {
                         return $this->webhookMiddleware->verifyAndProcess($payload, $sigHeader);
                     }, $this->timeout);
                 } else {
-                    $this->logger?->smartLog("WebhookController: No timeout (pcntl not available) for stage {$this->stage->value}");
+                    $this->logger->debug("WebhookController: No timeout (pcntl not available) for stage {$this->stage->value}");
                     $result = $this->webhookMiddleware->verifyAndProcess($payload, $sigHeader);
                 }
 
-                $this->logger?->smartLog("WebhookController: Event data verified successfully.");
+                $this->logger->debug('WebhookController: Event data verified successfully.');
 
                 // Pass event data to callback
                 return $callback($result);
             } catch (SignatureVerificationException $e) {
-                throw $e; // Let this bubble up directly
+                throw $e;
             } catch (EventAlreadyProcessedException $e) {
-                throw $e; // Let this bubble up directly
+                throw $e;
             } catch (RateLimitException | ApiConnectionException | ApiErrorException $e) {
-                // Only retry if retries are enabled for this stage
                 if ($this->shouldRetry() && $retryCount < $maxRetries) {
-                    $this->logger?->error("WebhookController: Retriable error occurred", [
+                    $this->logger->error('WebhookController: Retriable error occurred', [
                         'error' => $e->getMessage(),
                         'retry_count' => $retryCount,
                         'backoff_time' => $this->shouldUseBackoff() ? $this->backoff : 0,
-                        'stage' => $this->stage->value
+                        'stage' => $this->stage->value,
                     ]);
 
                     if ($this->shouldUseBackoff()) {
-                        $this->logger?->smartLog("Retrying in {$this->backoff} seconds...");
-                        sleep($this->backoff);
-                        $this->backoff += 60; // Increment backoff time
+                        $this->logger->debug("Retrying in {$this->backoff} seconds...");
+                        \sleep($this->backoff);
+                        $this->backoff += 60;
                     } else {
-                        $this->logger?->smartLog("Retrying instantly (no backoff for stage {$this->stage->value})...");
-                        // No sleep for test stage - instant retry
+                        $this->logger->debug("Retrying instantly (no backoff for stage {$this->stage->value})...");
                     }
 
                     $retryCount++;
                 } else {
-                    // No retries for this stage or max retries reached
                     $errorMsg = $this->shouldRetry()
                         ? 'Max retries reached: '
                         : "Stage {$this->stage->value} does not allow retries: ";
-                    $this->logger?->error("WebhookController: " . $errorMsg . $e->getMessage());
+                    $this->logger->error('WebhookController: ' . $errorMsg . $e->getMessage());
                     throw new \RuntimeException($errorMsg . $e->getMessage(), $e->getCode(), $e);
                 }
-            } catch (\Exception $e) {
-                // No retry for unexpected errors
-                $this->logger?->error("WebhookController: An unexpected error occurred", [
+            } catch (\Throwable $e) {
+                $this->logger->error('WebhookController: An unexpected error occurred', [
                     'error' => $e->getMessage(),
-                    'stage' => $this->stage->value
+                    'stage' => $this->stage->value,
                 ]);
                 throw new \RuntimeException('An unexpected error occurred: ' . $e->getMessage(), $e->getCode(), $e);
             }
         }
 
-        $this->logger?->error("WebhookController: Maximum retries reached. Processing failed.");
+        $this->logger->error('WebhookController: Maximum retries reached. Processing failed.');
         throw new \RuntimeException('Webhook processing failed after maximum retries.');
     }
 
-    public function payload_check(string $payload): bool
+    /**
+     * Validate the incoming payload.
+     */
+    public function payloadCheck(string $payload): bool
     {
         $messages = [];
 
-        if (empty($payload)) $messages[] = 'Payload is empty.';
-        if (strlen($payload) > $this->maxPayloadSize) $messages[] = 'Payload exceeds maximum size.';
-        if (!json_decode($payload, true)) $messages[] = 'Payload is not valid JSON.';
-
-        if (!empty($messages)) {
-            $this->logger?->error("WebhookController: " . $messages[0]);
-            throw new \InvalidArgumentException("WebhookController: " . $messages[0]);
+        if ($payload === '') {
+            $messages[] = 'Payload is empty.';
         }
+        if (\strlen($payload) > $this->maxPayloadSize) {
+            $messages[] = 'Payload exceeds maximum size.';
+        }
+        if (\json_decode($payload, true) === null) {
+            $messages[] = 'Payload is not valid JSON.';
+        }
+
+        if ($messages !== []) {
+            $this->logger->error('WebhookController: ' . $messages[0]);
+            throw new \InvalidArgumentException('WebhookController: ' . $messages[0]);
+        }
+
         return true;
     }
 
     /**
-     * Check if event has already been processed
-     *
-     * @param string $eventId Stripe event ID
-     * @return bool
+     * Check if event has already been processed.
      */
     public function isEventProcessed(string $eventId): bool
     {
@@ -211,10 +238,7 @@ class WebhookController extends Controller
     }
 
     /**
-     * Remove a specific event from processed list
-     *
-     * @param string $eventId Stripe event ID
-     * @return void
+     * Remove a specific event from processed list.
      */
     public function removeProcessedEvent(string $eventId): void
     {
@@ -222,9 +246,7 @@ class WebhookController extends Controller
     }
 
     /**
-     * Clear processed events cache
-     *
-     * @return void
+     * Clear processed events cache.
      */
     public function clearProcessedEvents(): void
     {
@@ -232,9 +254,7 @@ class WebhookController extends Controller
     }
 
     /**
-     * Clean up expired events
-     *
-     * @return void
+     * Clean up expired events.
      */
     public function cleanupExpiredEvents(): void
     {

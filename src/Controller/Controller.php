@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Controller;
 
 class Controller
@@ -19,12 +21,12 @@ class Controller
         }
 
         // If PCNTL is not available, just execute without timeout
-        if (!function_exists('pcntl_fork') || !function_exists('pcntl_waitpid') || !function_exists('posix_kill')) {
+        if (!\function_exists('pcntl_fork') || !\function_exists('pcntl_waitpid') || !\function_exists('posix_kill')) {
             return $callback();
         }
 
         // Skip forking on Windows
-        if (PHP_OS_FAMILY === 'Windows') {
+        if (\PHP_OS_FAMILY === 'Windows') {
             return $callback();
         }
 
@@ -37,13 +39,13 @@ class Controller
     private function executeWithFork(callable $callback, int $timeout)
     {
         // Create temporary file for IPC
-        $tempFile = tempnam(sys_get_temp_dir(), 'timeout_exec_');
+        $tempFile = \tempnam(\sys_get_temp_dir(), 'timeout_exec_');
         if ($tempFile === false) {
             throw new \RuntimeException('Failed to create temporary file');
         }
 
         try {
-            $pid = pcntl_fork();
+            $pid = \pcntl_fork();
 
             if ($pid === -1) {
                 throw new \RuntimeException('Failed to fork process');
@@ -58,30 +60,30 @@ class Controller
                     $data = [
                         'success' => false,
                         'exception' => [
-                            'class' => get_class($e),
+                            'class' => \get_class($e),
                             'message' => $e->getMessage(),
-                            'code' => $e->getCode()
-                        ]
+                            'code' => $e->getCode(),
+                        ],
                     ];
                 }
 
-                file_put_contents($tempFile, serialize($data), LOCK_EX);
+                \file_put_contents($tempFile, \serialize($data), \LOCK_EX);
                 exit($data['success'] ? 0 : 1);
             }
 
             // Parent process - wait for child with timeout
-            $start = time();
+            $start = \time();
 
-            while ((time() - $start) < $timeout) {
+            while ((\time() - $start) < $timeout) {
                 $status = null;
-                $result = pcntl_waitpid($pid, $status, WNOHANG);
+                $result = \pcntl_waitpid($pid, $status, \WNOHANG);
 
                 if ($result === $pid) {
                     // Child finished - read result
                     return $this->readChildResult($tempFile, $status);
                 } elseif ($result === 0) {
                     // Child still running
-                    usleep(100000); // 100ms
+                    \usleep(100000); // 100ms
                     continue;
                 } else {
                     // Error occurred
@@ -94,8 +96,8 @@ class Controller
             throw new \RuntimeException('Timeout reached while processing');
         } finally {
             // Cleanup temp file
-            if (file_exists($tempFile)) {
-                unlink($tempFile);
+            if (\file_exists($tempFile)) {
+                \unlink($tempFile);
             }
         }
     }
@@ -105,17 +107,17 @@ class Controller
      */
     private function readChildResult(string $tempFile, int $status)
     {
-        if (!file_exists($tempFile) || filesize($tempFile) === 0) {
+        if (!\file_exists($tempFile) || \filesize($tempFile) === 0) {
             throw new \RuntimeException('Child process terminated without writing result');
         }
 
-        $content = file_get_contents($tempFile);
+        $content = \file_get_contents($tempFile);
         if ($content === false) {
             throw new \RuntimeException('Failed to read result from child process');
         }
 
-        $data = unserialize($content);
-        if ($data === false || !is_array($data) || !isset($data['success'])) {
+        $data = \unserialize($content);
+        if ($data === false || !\is_array($data) || !isset($data['success'])) {
             throw new \RuntimeException('Invalid result format from child process');
         }
 
@@ -124,7 +126,7 @@ class Controller
         } else {
             $ex = $data['exception'];
             $class = $ex['class'];
-            if (class_exists($class)) {
+            if (\class_exists($class)) {
                 throw new $class($ex['message'], $ex['code']);
             } else {
                 throw new \RuntimeException($ex['message'], $ex['code']);
@@ -138,18 +140,18 @@ class Controller
     private function killChild(int $pid): void
     {
         // Send SIGTERM first
-        if (posix_kill($pid, SIGTERM)) {
+        if (\posix_kill($pid, \SIGTERM)) {
             // Give process 200ms to terminate gracefully
-            usleep(200000);
+            \usleep(200000);
 
             // If still alive, force kill
-            if (posix_kill($pid, 0)) {
-                posix_kill($pid, SIGKILL);
+            if (\posix_kill($pid, 0)) {
+                \posix_kill($pid, \SIGKILL);
             }
         }
 
         // Clean up zombie process
         $status = null;
-        pcntl_waitpid($pid, $status, WNOHANG);
+        \pcntl_waitpid($pid, $status, \WNOHANG);
     }
 }

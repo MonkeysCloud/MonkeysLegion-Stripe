@@ -1,15 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Client;
 
-use MonkeysLegion\HttpClient\HttpClient as BaseClient;
 use MonkeysLegion\HttpClient\Bridge\PsrClientAdapter;
 use MonkeysLegion\HttpClient\DTO\ClientConfig;
-
+use MonkeysLegion\HttpClient\HttpClient as BaseClient;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Client\ClientExceptionInterface;
 
 /**
  * MonkeysLegion Framework — Stripe Package
@@ -32,8 +32,8 @@ class HttpClient implements ClientInterface
      */
     public function __construct(array $config = [])
     {
-        $baseUrl = is_string($config['base_uri'] ?? null) ? $config['base_uri'] : '';
-        $timeout = is_int($config['timeout'] ?? null) ? $config['timeout'] : 30;
+        $baseUrl = \is_string($config['base_uri'] ?? null) ? $config['base_uri'] : '';
+        $timeout = \is_int($config['timeout'] ?? null) ? $config['timeout'] : 30;
         $verifySsl = ($config['verify'] ?? true) !== false;
 
         $client = new BaseClient(new ClientConfig(
@@ -49,7 +49,6 @@ class HttpClient implements ClientInterface
      * Create a new HTTP client instance.
      *
      * @param array<string, mixed> $config Optional client configuration
-     * @return HttpClient
      */
     public static function create(array $config = []): HttpClient
     {
@@ -59,8 +58,6 @@ class HttpClient implements ClientInterface
     /**
      * Sends a PSR-7 request and returns a PSR-7 response.
      *
-     * @param \Psr\Http\Message\RequestInterface $request
-     * @return \Psr\Http\Message\ResponseInterface
      * @throws \Psr\Http\Client\ClientExceptionInterface if an error happens while processing the request
      */
     public function sendRequest(RequestInterface $request): ResponseInterface

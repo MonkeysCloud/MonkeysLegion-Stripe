@@ -1,205 +1,367 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Provider;
 
-use MonkeysLegion\Core\Provider\ProviderInterface;
+use MonkeysLegion\Contracts\AbstractServiceProvider;
+use MonkeysLegion\Core\Attribute\Provider;
 use MonkeysLegion\Database\Contracts\ConnectionInterface;
-use MonkeysLegion\Database\Factory\ConnectionFactory;
-use MonkeysLegion\Database\MySQL\Connection;
-use MonkeysLegion\DI\ContainerBuilder;
-use MonkeysLegion\Logger\Contracts\MonkeysLoggerInterface;
-use MonkeysLegion\Logger\Logger\NullLogger;
-use MonkeysLegion\Query\QueryBuilder;
-use MonkeysLegion\Stripe\Client\{CheckoutSession, Product, SetupIntentService, StripeGateway, Subscription};
+use MonkeysLegion\DI\Contracts\ContainerInterface;
+use MonkeysLegion\Logger\Handler\NullHandler;
+use MonkeysLegion\Logger\Logger;
+use MonkeysLegion\Logger\LoggerInterface;
+use MonkeysLegion\Mlc\Config as MlcConfig;
+use MonkeysLegion\Stripe\Client\{
+    BankAccount,
+    CheckoutSession,
+    ConnectAccount,
+    ConnectAccountLink,
+    ConnectApplicationFee,
+    ConnectTransfer,
+    Coupon,
+    Customer,
+    Invoice,
+    PaymentMethod,
+    Payout,
+    Product,
+    PromotionCode,
+    SetupIntentService,
+    StripeGateway,
+    Subscription
+};
+use MonkeysLegion\Stripe\Currency\CurrencyConverter;
 use MonkeysLegion\Stripe\Enum\Stages;
+use MonkeysLegion\Stripe\Interface\{
+    BankAccountInterface,
+    CheckoutSessionInterface,
+    ConnectAccountInterface,
+    ConnectAccountLinkInterface,
+    ConnectApplicationFeeInterface,
+    ConnectTransferInterface,
+    CouponInterface,
+    CustomerInterface,
+    InvoiceInterface,
+    PaymentMethodInterface,
+    PayoutInterface,
+    ProductInterface,
+    PromotionCodeInterface,
+    SetupIntentServiceInterface,
+    StripeGatewayInterface,
+    SubscriptionInterface
+};
+use MonkeysLegion\Stripe\Interface\IdempotencyKeyInterface;
+use MonkeysLegion\Stripe\Logging\StripeLogger;
+use MonkeysLegion\Stripe\Logging\StripeMetrics;
+use MonkeysLegion\Stripe\Middleware\StripeRateLimiter;
 use MonkeysLegion\Stripe\Middleware\WebhookMiddleware;
-use MonkeysLegion\Stripe\Service\ServiceContainer;
+use MonkeysLegion\Stripe\Storage\IdempotencyKeyManager;
 use MonkeysLegion\Stripe\Storage\MemoryIdempotencyStore;
 use MonkeysLegion\Stripe\Webhook\WebhookController;
-use Stripe\StripeClient;
+use MonkeysLegion\Stripe\Webhook\WebhookEventDispatcher;
+use Psr\EventDispatcher\EventDispatcherInterface;
+use Stripe\StripeClient as StripePhpClient;
 
-class StripeServiceProvider implements ProviderInterface
+/**
+ * MonkeysLegion Stripe — Service Provider
+ *
+ * Registers all Stripe services with the DI container using the
+ * standard MonkeysLegion provider pattern (getDefinitions()).
+ *
+ * Configuration is read from the 'stripe.*' section of the MLC config.
+ * Database services should be registered by the DatabaseProvider.
+ */
+#[Provider(priority: 0, context: 'all')]
+final class StripeServiceProvider extends AbstractServiceProvider
 {
-    public function __construct() {}
-
-    public static function register(string $root, ContainerBuilder $c): void
+    /**
+     * {@inheritdoc}
+     */
+    public function getDefinitions(): array
     {
-        $in_container = ServiceContainer::getInstance();
-        /** @var MonkeysLoggerInterface $logger */
-        $logger = $in_container->get(MonkeysLoggerInterface::class) ?? new NullLogger();
+        return [
+            // ── Stripe PHP Client (Test Mode) ─────────────────────
+            'stripe.client.test' => static function (ContainerInterface $c): StripePhpClient {
+                $mlc = self::getMlcConfig($c);
+                $testKey = $mlc->getString('stripe.test_key', '');
 
-        try {
-            $stripeConfigPath = $root . '/config/stripe.php';
-            $stripeConfigDefaultPath = __DIR__ . '/../../config/stripe.php';
-            $dbConfigPath = $root . '/../config/database.php';
-            $dbConfigDefaultPath = __DIR__ . '/../../config/database.php';
+                return new StripePhpClient($testKey);
+            },
 
-            // Load stripe configurations
-            $stripeConfig = self::require($stripeConfigPath);
-            $defaults = self::require($stripeConfigDefaultPath);
-            /** @var array<string, mixed> $mergedStripeConfig */
-            $mergedStripeConfig = array_replace_recursive($defaults, $stripeConfig);
+            // ── Stripe PHP Client (Live Mode) ─────────────────────
+            'stripe.client.live' => static function (ContainerInterface $c): StripePhpClient {
+                $mlc = self::getMlcConfig($c);
+                $secretKey = $mlc->getString('stripe.secret_key', '');
 
+                return new StripePhpClient($secretKey);
+            },
 
-            // Load Database configurations
-            $dbConfig = self::require($dbConfigPath);
-            $dbDefaults = self::require($dbConfigDefaultPath);
-            /** @var array<string, mixed> $mergedDbConfig */
-            $mergedDbConfig = array_replace_recursive($dbDefaults, $dbConfig);
+            // ── Idempotency Store ─────────────────────────────────
+            MemoryIdempotencyStore::class => static function (ContainerInterface $c): MemoryIdempotencyStore {
+                $conn = self::getConnection($c);
+                $logger = self::getLogger($c);
 
-            // set configurations in the ServiceContainer
-            $in_container->setConfig($mergedStripeConfig, 'stripe');
-            $in_container->setConfig($mergedDbConfig, 'db');
+                return new MemoryIdempotencyStore($conn, $logger);
+            },
 
-            // Register database services
-            self::registerDatabaseServices($in_container, $mergedDbConfig);
+            // ── Webhook Middleware ─────────────────────────────────
+            WebhookMiddleware::class => static function (ContainerInterface $c): WebhookMiddleware {
+                $mlc = self::getMlcConfig($c);
+                $store = $c->get(MemoryIdempotencyStore::class);
 
-            // Register Stripe client services
-            self::registerStripeClients($in_container, $mergedStripeConfig);
+                $keys = [
+                    'webhook_secret' => $mlc->getString('stripe.webhook_secret', ''),
+                    'webhook_secret_test' => $mlc->getString('stripe.webhook_secret_test', ''),
+                ];
 
-            // Register idempotency and webhook services
-            self::registerWebhookServices($in_container, $mergedStripeConfig, $logger);
+                $tolerance = $mlc->getInt('stripe.webhook_tolerance', 300);
+                $ttl = $mlc->getInt('stripe.webhook_default_ttl', 172800);
+                $stage = self::getStage($mlc);
 
-            // Register Stripe feature services
-            self::registerStripeFeatureServices($in_container, $logger);
+                return new WebhookMiddleware(
+                    $keys,
+                    $tolerance,
+                    $store,
+                    $ttl,
+                    $stage,
+                );
+            },
 
-            // Register in ContainerBuilder using the same instances
-            self::registerWithContainerBuilder($c, $in_container);
-        } catch (\Exception $e) {
-            $logger->error("StripeServiceProvider: Error during registration - " . $e->getMessage(), [
-                'exception' => $e,
-            ]);
-            // No need to throw an exception here, as the logger will handle it.
-            // And no need to block app functionality.
-        }
+            // ── Webhook Controller ─────────────────────────────────
+            WebhookController::class => static function (ContainerInterface $c): WebhookController {
+                $middleware = $c->get(WebhookMiddleware::class);
+                $store = $c->get(MemoryIdempotencyStore::class);
+                $logger = self::getLogger($c);
+
+                return new WebhookController($middleware, $store, $c, $logger);
+            },
+
+            // ── Stripe Gateway ────────────────────────────────────
+            StripeGateway::class => static function (ContainerInterface $c): StripeGateway {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new StripeGateway($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Setup Intent Service ──────────────────────────────
+            SetupIntentService::class => static function (ContainerInterface $c): SetupIntentService {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new SetupIntentService($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Checkout Session ──────────────────────────────────
+            CheckoutSession::class => static function (ContainerInterface $c): CheckoutSession {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new CheckoutSession($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Subscription ──────────────────────────────────────
+            Subscription::class => static function (ContainerInterface $c): Subscription {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new Subscription($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Product ───────────────────────────────────────────
+            Product::class => static function (ContainerInterface $c): Product {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new Product($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Customer ──────────────────────────────────────────
+            Customer::class => static function (ContainerInterface $c): Customer {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new Customer($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Bank Account ───────────────────────────────────────
+            BankAccount::class => static function (ContainerInterface $c): BankAccount {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new BankAccount($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Invoice ────────────────────────────────────────────
+            Invoice::class => static function (ContainerInterface $c): Invoice {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new Invoice($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Payment Method ─────────────────────────────────────
+            PaymentMethod::class => static function (ContainerInterface $c): PaymentMethod {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new PaymentMethod($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Coupon ──────────────────────────────────────────────
+            Coupon::class => static function (ContainerInterface $c): Coupon {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new Coupon($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Promotion Code ──────────────────────────────────────
+            PromotionCode::class => static function (ContainerInterface $c): PromotionCode {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new PromotionCode($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Payout ─────────────────────────────────────────────
+            Payout::class => static function (ContainerInterface $c): Payout {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new Payout($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Connect: Account ───────────────────────────────────
+            ConnectAccount::class => static function (ContainerInterface $c): ConnectAccount {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new ConnectAccount($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Connect: Account Link ──────────────────────────────
+            ConnectAccountLink::class => static function (ContainerInterface $c): ConnectAccountLink {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new ConnectAccountLink($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Connect: Transfer ──────────────────────────────────
+            ConnectTransfer::class => static function (ContainerInterface $c): ConnectTransfer {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new ConnectTransfer($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Connect: Application Fee ───────────────────────────
+            ConnectApplicationFee::class => static function (ContainerInterface $c): ConnectApplicationFee {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+                $dispatcher = self::getEventDispatcher($c);
+
+                return new ConnectApplicationFee($clients, true, $logger, null, $dispatcher);
+            },
+
+            // ── Webhook Event Dispatcher ────────────────────────────
+            WebhookEventDispatcher::class => static function (ContainerInterface $c): WebhookEventDispatcher {
+                $logger = self::getLogger($c);
+
+                return new WebhookEventDispatcher($logger);
+            },
+
+            // ── Idempotency Key Manager ──────────────────────────
+            IdempotencyKeyManager::class => static function (ContainerInterface $c): IdempotencyKeyManager {
+                $conn = self::getConnection($c);
+                $logger = self::getLogger($c);
+
+                return new IdempotencyKeyManager($conn, $logger);
+            },
+
+            IdempotencyKeyInterface::class => IdempotencyKeyManager::class,
+
+            // ── Stripe Rate Limiter ──────────────────────────────
+            StripeRateLimiter::class => static function (ContainerInterface $c): StripeRateLimiter {
+                $logger = self::getLogger($c);
+
+                return new StripeRateLimiter($logger);
+            },
+
+            // ── Stripe Logger ──────────────────────────────────
+            StripeLogger::class => static function (ContainerInterface $c): StripeLogger {
+                $logger = self::getLogger($c);
+
+                return new StripeLogger($logger);
+            },
+
+            // ── Stripe Metrics ──────────────────────────────────
+            StripeMetrics::class => static function (ContainerInterface $c): StripeMetrics {
+                $conn = self::getConnection($c);
+                $logger = self::getLogger($c);
+
+                return new StripeMetrics($conn, $logger);
+            },
+
+            // ── Currency Converter ────────────────────────────
+            CurrencyConverter::class => static function (ContainerInterface $c): CurrencyConverter {
+                $logger = self::getLogger($c);
+
+                return new CurrencyConverter($logger);
+            },
+
+            // ── Interface Bindings ─────────────────────────────────
+            StripeGatewayInterface::class => StripeGateway::class,
+            CheckoutSessionInterface::class => CheckoutSession::class,
+            SubscriptionInterface::class => Subscription::class,
+            SetupIntentServiceInterface::class => SetupIntentService::class,
+            ProductInterface::class => Product::class,
+            CustomerInterface::class => Customer::class,
+            BankAccountInterface::class => BankAccount::class,
+            InvoiceInterface::class => Invoice::class,
+            PaymentMethodInterface::class => PaymentMethod::class,
+            CouponInterface::class => Coupon::class,
+            PromotionCodeInterface::class => PromotionCode::class,
+            PayoutInterface::class => Payout::class,
+            ConnectAccountInterface::class => ConnectAccount::class,
+            ConnectAccountLinkInterface::class => ConnectAccountLink::class,
+            ConnectTransferInterface::class => ConnectTransfer::class,
+            ConnectApplicationFeeInterface::class => ConnectApplicationFee::class,
+        ];
     }
 
     /**
-     * Register database-related services
-     *
-     * @param ServiceContainer $container
-     * @param array<string, mixed> $dbConfig
+     * {@inheritdoc}
      */
-    private static function registerDatabaseServices(ServiceContainer $container, array $dbConfig): void
+    public function context(): string
     {
-        $container->set(ConnectionInterface::class, fn() => ConnectionFactory::create($dbConfig));
-        /** @var ConnectionInterface $conn */
-        $conn = $container->get(ConnectionInterface::class);
-        $container->set(QueryBuilder::class, fn() => new QueryBuilder($conn));
+        return 'all';
     }
 
     /**
-     * Register Stripe client instances
-     *
-     * @param ServiceContainer $container
-     * @param array<string, mixed> $stripeConfig
+     * {@inheritdoc}
      */
-    private static function registerStripeClients(ServiceContainer $container, array $stripeConfig): void
+    public function provides(): array
     {
-        $secret_key = isset($stripeConfig['secret_key']) && is_string($stripeConfig['secret_key']) ? $stripeConfig['secret_key'] : '';
-        $test_key = isset($stripeConfig['test_key']) && is_string($stripeConfig['test_key']) ? $stripeConfig['test_key'] : '';
-
-        $container->set(StripeClient::class, fn() => new StripeClient($secret_key));
-        $container->set('stripe_client_test', fn() => new StripeClient($test_key));
-    }
-
-    /**
-     * Register webhook and idempotency services
-     *
-     * @param ServiceContainer $container
-     * @param array<string, mixed> $stripeConfig
-     */
-    private static function registerWebhookServices(
-        ServiceContainer $container,
-        array $stripeConfig,
-        MonkeysLoggerInterface $logger
-    ): void {
-        // Register MemoryIdempotencyStore
-        $container->set(MemoryIdempotencyStore::class, function () use ($container, $logger) {
-            /** @var QueryBuilder $qb */
-            $qb = $container->get(QueryBuilder::class);
-
-            return new MemoryIdempotencyStore($qb, $logger);
-        });
-
-        // Ensure endpoint secrets exist and are arrays
-        $keys = [
-            'webhook_secret'      => $stripeConfig['webhook_secret'] ?? throw new \RuntimeException('Missing webhook_secret in config'),
-            'webhook_secret_test' => $stripeConfig['webhook_secret_test'] ?? throw new \RuntimeException('Missing webhook_secret_test in config'),
-        ];
-
-        $webhook_tolerance = (int) ($stripeConfig['webhook_tolerance'] ?? 300);
-        $webhook_default_ttl = isset($stripeConfig['webhook_default_ttl'])
-            ? (int) $stripeConfig['webhook_default_ttl']
-            : 172800; // default 48 hours
-
-        // Register WebhookMiddleware
-        $container->set(WebhookMiddleware::class, function () use ($container, $keys, $webhook_tolerance, $webhook_default_ttl) {
-            /** @var MemoryIdempotencyStore $idempotencyStore */
-            $idempotencyStore = $container->get(MemoryIdempotencyStore::class);
-
-            return new WebhookMiddleware(
-                $keys,                  // endpoint secrets as array
-                $webhook_tolerance,     // int
-                $idempotencyStore,      // store
-                $webhook_default_ttl,   // TTL
-                self::getStage()       // current stage
-            );
-        });
-
-        // Register WebhookController
-        $container->set(WebhookController::class, function () use ($container, $logger) {
-            /** @var WebhookMiddleware $webhookMiddleware */
-            $webhookMiddleware = $container->get(WebhookMiddleware::class);
-            /** @var MemoryIdempotencyStore $idempotencyStore */
-            $idempotencyStore = $container->get(MemoryIdempotencyStore::class);
-
-            return new WebhookController(
-                $webhookMiddleware,
-                $idempotencyStore,
-                $container,
-                $logger
-            );
-        });
-    }
-
-    /**
-     * Register Stripe feature services
-     */
-    private static function registerStripeFeatureServices(
-        ServiceContainer $container,
-        MonkeysLoggerInterface $logger
-    ): void {
-        $clients = [
-            $container->get('stripe_client_test'),
-            $container->get(StripeClient::class)
-        ];
-
-        $serviceClasses = [
-            StripeGateway::class,
-            SetupIntentService::class,
-            CheckoutSession::class,
-            Subscription::class,
-            Product::class,
-        ];
-
-        foreach ($serviceClasses as $serviceClass) {
-            $container->set($serviceClass, fn() => new $serviceClass($clients, true, $logger));
-        }
-    }
-
-    /**
-     * Register services with the container builder
-     */
-    private static function registerWithContainerBuilder(
-        ContainerBuilder $builder,
-        ServiceContainer $container
-    ): void {
-        $services = [
-            Connection::class,
-            QueryBuilder::class,
-            StripeClient::class,
-            'stripe_client_test',
+        return [
+            'stripe.client.test',
+            'stripe.client.live',
             MemoryIdempotencyStore::class,
             WebhookMiddleware::class,
             WebhookController::class,
@@ -208,39 +370,116 @@ class StripeServiceProvider implements ProviderInterface
             CheckoutSession::class,
             Subscription::class,
             Product::class,
+            Customer::class,
+            BankAccount::class,
+            Invoice::class,
+            PaymentMethod::class,
+            Coupon::class,
+            PromotionCode::class,
+            Payout::class,
+            ConnectAccount::class,
+            ConnectAccountLink::class,
+            ConnectTransfer::class,
+            ConnectApplicationFee::class,
+            WebhookEventDispatcher::class,
+            StripeGatewayInterface::class,
+            CheckoutSessionInterface::class,
+            SubscriptionInterface::class,
+            SetupIntentServiceInterface::class,
+            ProductInterface::class,
+            CustomerInterface::class,
+            BankAccountInterface::class,
+            InvoiceInterface::class,
+            PaymentMethodInterface::class,
+            CouponInterface::class,
+            PromotionCodeInterface::class,
+            PayoutInterface::class,
+            ConnectAccountInterface::class,
+            ConnectAccountLinkInterface::class,
+            ConnectTransferInterface::class,
+            ConnectApplicationFeeInterface::class,
+            IdempotencyKeyManager::class,
+            IdempotencyKeyInterface::class,
+            StripeRateLimiter::class,
+            StripeLogger::class,
+            StripeMetrics::class,
+            CurrencyConverter::class,
         ];
-
-        $definitions = [];
-        foreach ($services as $service) {
-            $definitions[$service] = fn() => $container->get($service);
-        }
-
-        $builder->addDefinitions($definitions);
     }
 
-    public static function setLogger(MonkeysLoggerInterface $logger): void
+    // ── Private Helpers ────────────────────────────────────────────
+
+    /**
+     * Get MLC config from container.
+     */
+    private static function getMlcConfig(ContainerInterface $c): MlcConfig
     {
-        $container = ServiceContainer::getInstance();
-        $container->set(MonkeysLoggerInterface::class, fn() => $logger);
+        return $c->get(MlcConfig::class);
     }
 
     /**
-     * Require a PHP file and return its returned array.
-     *
-     * @param string $path
-     * @return array<mixed>
+     * Get logger from container, fallback to NullHandler-based Logger.
      */
-    private static function require(string $path): array
+    private static function getLogger(ContainerInterface $c): LoggerInterface
     {
-        if (!file_exists($path)) return [];
-        $content = require $path;
+        try {
+            $logger = $c->get(LoggerInterface::class);
+            if ($logger instanceof LoggerInterface) {
+                return $logger;
+            }
+        } catch (\Throwable) {
+            // Logger not registered
+        }
 
-        return is_array($content) ? $content : [];
+        return new Logger(handlers: [new NullHandler()]);
     }
 
-    private static function getStage(): Stages
+    /**
+     * Get database connection from container.
+     */
+    private static function getConnection(ContainerInterface $c): ConnectionInterface
     {
-        $envStage = $_ENV['APP_ENV'] ?? 'dev';
-        return Stages::tryFrom($envStage) ?? Stages::DEV;
+        return $c->get(ConnectionInterface::class);
+    }
+
+    /**
+     * Get both test and live Stripe PHP clients.
+     *
+     * @return array{0: StripePhpClient, 1: StripePhpClient}
+     */
+    private static function getStripeClients(ContainerInterface $c): array
+    {
+        return [
+            $c->get('stripe.client.test'),
+            $c->get('stripe.client.live'),
+        ];
+    }
+
+    /**
+     * Get event dispatcher from container.
+     *
+     * Throws \RuntimeException if the EventDispatcher is not registered.
+     * The main application must register the EventProvider (monkeyslegion-events).
+     */
+    private static function getEventDispatcher(ContainerInterface $c): EventDispatcherInterface
+    {
+        if (!$c->has(EventDispatcherInterface::class)) {
+            throw new \RuntimeException(
+                'EventDispatcherInterface is not registered in the container. '
+                . 'Please register the MonkeysLegion Events provider (EventProvider) in your application. '
+                . 'Install: composer require monkeyscloud/monkeyslegion-events',
+            );
+        }
+
+        return $c->get(EventDispatcherInterface::class);
+    }
+
+    /**
+     * Determine the current stage from MLC config.
+     */
+    private static function getStage(MlcConfig $mlc): Stages
+    {
+        $mode = $mlc->getString('stripe.mode', 'test');
+        return Stages::tryFrom($mode) ?? Stages::DEV;
     }
 }

@@ -2,8 +2,8 @@
 
 namespace MonkeysLegion\Stripe\Tests\Unit\Storage;
 
-use MonkeysLegion\Stripe\Tests\TestCase;
 use MonkeysLegion\Stripe\Storage\Stores\InMemoryStore;
+use MonkeysLegion\Stripe\Tests\TestCase;
 
 class InMemoryStoreTest extends TestCase
 {
@@ -17,7 +17,7 @@ class InMemoryStoreTest extends TestCase
 
     public function testBasicFunctionality(): void
     {
-        $eventId = 'evt_' . uniqid();
+        $eventId = 'evt_' . \uniqid();
 
         // Verify event is not processed yet
         $this->assertFalse($this->store->isProcessed($eventId));
@@ -37,7 +37,7 @@ class InMemoryStoreTest extends TestCase
 
     public function testWithEventData(): void
     {
-        $eventId = 'evt_' . uniqid();
+        $eventId = 'evt_' . \uniqid();
         $eventData = ['charge_id' => 'ch_123', 'amount' => 2000];
 
         // Mark with data
@@ -53,14 +53,14 @@ class InMemoryStoreTest extends TestCase
 
     public function testExpiration(): void
     {
-        $eventId = 'evt_' . uniqid();
+        $eventId = 'evt_' . \uniqid();
 
         // Mark with short TTL
         $this->store->markAsProcessed($eventId, 1);
         $this->assertTrue($this->store->isProcessed($eventId));
 
         // Wait for expiration
-        sleep(2);
+        \sleep(2);
 
         // Should now be expired
         $this->assertFalse($this->store->isProcessed($eventId));
@@ -68,15 +68,15 @@ class InMemoryStoreTest extends TestCase
 
     public function testCleanupExpired(): void
     {
-        $eventId1 = 'evt_' . uniqid();
-        $eventId2 = 'evt_' . uniqid();
+        $eventId1 = 'evt_' . \uniqid();
+        $eventId2 = 'evt_' . \uniqid();
 
         // Mark one with TTL, one without
         $this->store->markAsProcessed($eventId1, 1);
         $this->store->markAsProcessed($eventId2);
 
         // Wait for expiration
-        sleep(2);
+        \sleep(2);
 
         // Manually cleanup
         $this->store->cleanupExpired();
@@ -88,8 +88,8 @@ class InMemoryStoreTest extends TestCase
 
     public function testClearAll(): void
     {
-        $eventId1 = 'evt_' . uniqid();
-        $eventId2 = 'evt_' . uniqid();
+        $eventId1 = 'evt_' . \uniqid();
+        $eventId2 = 'evt_' . \uniqid();
 
         // Mark multiple events
         $this->store->markAsProcessed($eventId1);
@@ -108,7 +108,7 @@ class InMemoryStoreTest extends TestCase
 
     public function testEdgeCaseZeroTTL(): void
     {
-        $eventId = 'evt_' . uniqid();
+        $eventId = 'evt_' . \uniqid();
 
         // Mark with zero TTL
         $this->store->markAsProcessed($eventId, 0);
@@ -119,7 +119,7 @@ class InMemoryStoreTest extends TestCase
 
     public function testEdgeCaseNegativeTTL(): void
     {
-        $eventId = 'evt_' . uniqid();
+        $eventId = 'evt_' . \uniqid();
 
         // Mark with negative TTL
         $this->store->markAsProcessed($eventId, -10);

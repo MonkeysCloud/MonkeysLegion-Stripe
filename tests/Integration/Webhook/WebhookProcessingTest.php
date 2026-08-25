@@ -1,15 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Tests\Integration\Webhook;
 
+use MonkeysLegion\DI\Container;
 use MonkeysLegion\Stripe\Enum\Stages;
 use MonkeysLegion\Stripe\Exceptions\EventAlreadyProcessedException;
-use MonkeysLegion\Stripe\Tests\TestCase;
-use MonkeysLegion\Stripe\Webhook\WebhookController;
 use MonkeysLegion\Stripe\Middleware\WebhookMiddleware;
 use MonkeysLegion\Stripe\Storage\MemoryIdempotencyStore;
-use MonkeysLegion\Stripe\Service\ServiceContainer;
 use MonkeysLegion\Stripe\Storage\Stores\SQLiteStore;
+use MonkeysLegion\Stripe\Tests\TestCase;
+use MonkeysLegion\Stripe\Webhook\WebhookController;
 
 class WebhookProcessingTest extends TestCase
 {
@@ -21,41 +23,43 @@ class WebhookProcessingTest extends TestCase
     {
         parent::setUp();
 
+        if (!\getenv('RUN_INTEGRATION_TESTS')) {
+            $this->markTestSkipped('Set RUN_INTEGRATION_TESTS=1 to run integration tests');
+        }
+
         // Skip if pcntl not available (Windows, etc)
-        if (!function_exists('pcntl_fork')) {
+        if (!\function_exists('pcntl_fork')) {
             $this->markTestSkipped('PCNTL extension not available, skipping integration test');
         }
 
         $this->webhookSecret = 'whsec_test_12345';
 
         // Create temp SQLite file
-        $this->tmpDbFile = tempnam(sys_get_temp_dir(), 'test_idempotency_') . '.db';
+        $this->tmpDbFile = \tempnam(\sys_get_temp_dir(), 'test_idempotency_') . '.db';
         $store = new SQLiteStore('idempotency_store', $this->tmpDbFile);
         $idempotencyStore = new MemoryIdempotencyStore();
         $idempotencyStore->setStore($store);
 
         // Create config container
-        $container = ServiceContainer::getInstance();
-        $container->setConfig([
-            'webhook_secret_test' => $this->webhookSecret,
-            'webhook_secret' => 'whsec_live_fake',
-            'timeout' => 2, // Short timeout for testing
-            'webhook_retries' => 1,
-            'webhook_tolerance' => 300,
-            'max_payload_size' => 128 * 1024,
-            'backoff' => 1
-        ], 'stripe');
+        $container = new Container();
+        $container->set('stripe.webhook_secret_test', $this->webhookSecret);
+        $container->set('stripe.webhook_secret', 'whsec_live_fake');
+        $container->set('stripe.timeout', 2);
+        $container->set('stripe.webhook_retries', 1);
+        $container->set('stripe.webhook_tolerance', 300);
+        $container->set('stripe.max_payload_size', 131072);
+        $container->set('stripe.backoff', 1);
 
         // Create middleware with real components
         $webhookMiddleware = new WebhookMiddleware(
             [
                 'webhook_secret_test' => $this->webhookSecret,
-                'webhook_secret' => 'whsec_live_fake'
+                'webhook_secret' => 'whsec_live_fake',
             ],
             300,
             $idempotencyStore,
             3600,
-            Stages::TESTING
+            Stages::TESTING,
         );
 
         // Create controller with real components
@@ -63,7 +67,7 @@ class WebhookProcessingTest extends TestCase
             $webhookMiddleware,
             $idempotencyStore,
             $container,
-            $this->createMockLogger()
+            $this->createMockLogger(),
         );
     }
 
@@ -72,8 +76,8 @@ class WebhookProcessingTest extends TestCase
         parent::tearDown();
 
         // Remove temp SQLite file if it exists
-        if (file_exists($this->tmpDbFile)) {
-            @unlink($this->tmpDbFile);
+        if (isset($this->tmpDbFile) && \file_exists($this->tmpDbFile)) {
+            @\unlink($this->tmpDbFile);
         }
     }
 
@@ -103,7 +107,7 @@ class WebhookProcessingTest extends TestCase
         } catch (\Exception $e) {
             // If this is a signature verification exception, it's expected
             // since we're not using real Stripe events
-            if (strpos($e->getMessage(), 'signature verification') !== false) {
+            if (\str_contains($e->getMessage(), 'signature verification')) {
                 $this->markTestSkipped('Signature verification failed as expected in simulated test');
             } else {
                 throw $e; // Re-throw unexpected exceptions
@@ -115,7 +119,7 @@ class WebhookProcessingTest extends TestCase
     {
         $payload = $this->getTestWebhookPayload();
         $header = $this->getTestSignatureHeader($payload, $this->webhookSecret);
-        $eventData = json_decode($payload, true);
+        $eventData = \json_decode($payload, true);
         $eventId = $eventData['id'];
 
         $this->webhookController->handle($payload, $header, function () {

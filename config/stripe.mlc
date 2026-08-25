@@ -1,0 +1,50 @@
+# Stripe Configuration for MonkeysLegion
+# This file uses MLC syntax with environment variable support
+
+stripe {
+    # API Keys
+    # Use ${VAR:-default} syntax for environment variable expansion
+    secret_key = ${STRIPE_SECRET_KEY:-}
+    test_key = ${STRIPE_TEST_KEY:-}
+    publishable_key = ${STRIPE_PUBLISHABLE_KEY:-}
+    
+    # Webhook Configuration
+    webhook_secret = ${STRIPE_WEBHOOK_SECRET:-}
+    webhook_secret_test = ${STRIPE_WEBHOOK_SECRET_TEST:-}
+    
+    # Time tolerance (in seconds) for validating webhook signatures
+    # Default: 300 seconds (5 minutes)
+    webhook_tolerance = ${STRIPE_WEBHOOK_TOLERANCE:-300}
+    
+    # Default time-to-live (in seconds) for webhook events
+    # Default: 172800 seconds (48 hours)
+    webhook_default_ttl = ${STRIPE_WEBHOOK_DEFAULT_TTL:-172800}
+    
+    # API Settings
+    # Stripe API version to use for requests
+    api_version = ${STRIPE_API_VERSION:-2025-04-30}
+    
+    # Default currency for transactions (ISO 4217 currency code)
+    currency = ${STRIPE_CURRENCY:-usd}
+    
+    # Maximum amount (in smallest currency unit) allowed per transaction
+    # Default: 100000 (e.g., $1,000.00 for USD)
+    currency_limit = ${STRIPE_CURRENCY_LIMIT:-100000}
+    
+    # Timeout (in seconds) for Stripe API requests
+    timeout = ${STRIPE_TIMEOUT:-60}
+    
+    # Idempotency Configuration
+    # Database table for storing idempotency events
+    idempotency_table = ${STRIPE_IDEMPOTENCY_TABLE:-stripe_memory}
+    
+    # Maximum number of retries for failed webhook events
+    webhook_retries = ${STRIPE_WEBHOOK_RETRIES:-3}
+    
+    # Payload size limit for webhook events (in bytes)
+    # Default: 128 KB
+    max_payload_size = ${STRIPE_MAX_PAYLOAD_SIZE:-131072}
+    
+    # Mode: 'test' or 'live'
+    mode = ${STRIPE_MODE:-test}
+}

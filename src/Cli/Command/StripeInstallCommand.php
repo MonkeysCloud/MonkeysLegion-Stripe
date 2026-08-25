@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace MonkeysLegion\Stripe\Cli\Command;
 
 use FilesystemIterator;
+use MonkeysLegion\Cli\Command\MakerHelpers;
 use MonkeysLegion\Cli\Console\Attributes\Command as CommandAttr;
 use MonkeysLegion\Cli\Console\Command;
 use MonkeysLegion\Cli\Console\Traits\Cli;
-use MonkeysLegion\Cli\Command\MakerHelpers;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
@@ -24,7 +24,7 @@ final class StripeInstallCommand extends Command
 
     public function handle(): int
     {
-        $projectRoot = base_path();
+        $projectRoot = \base_path();
         $stubDir = __DIR__ . '/../../../stubs';
 
         $this->cliLine()
@@ -52,17 +52,17 @@ final class StripeInstallCommand extends Command
         ];
 
         foreach ($map as $from => $to) {
-            if (is_dir($from)) {
+            if (\is_dir($from)) {
                 $this->mirror($from, $to);
                 $this->cliLine()
                     ->add('✓ ', 'green', 'bold')
                     ->add('Published directory ', 'white')
-                    ->add(str_replace($projectRoot . '/', '', $to), 'cyan')
+                    ->add(\str_replace($projectRoot . '/', '', $to), 'cyan')
                     ->print();
                 continue;
             }
 
-            if (file_exists($to) && !$this->shouldOverwrite($to, $projectRoot)) {
+            if (\file_exists($to) && !$this->shouldOverwrite($to, $projectRoot)) {
                 continue;
             }
 
@@ -70,7 +70,7 @@ final class StripeInstallCommand extends Command
             $this->cliLine()
                 ->add('✓ ', 'green', 'bold')
                 ->add('Published file ', 'white')
-                ->add(str_replace($projectRoot . '/', '', $to), 'cyan')
+                ->add(\str_replace($projectRoot . '/', '', $to), 'cyan')
                 ->print();
         }
 
@@ -98,13 +98,11 @@ final class StripeInstallCommand extends Command
 
     /**
      * Ensure the StripeServiceProvider is registered in config/app.php.
-     *
-     * @param string $projectRoot
      */
     private function ensureEnvKeys(string $projectRoot): void
     {
         $envFile = $projectRoot . '/.env';
-        if (!file_exists($envFile)) {
+        if (!\file_exists($envFile)) {
             $this->cliLine()
                 ->warning('.env file not found; skipping Stripe key injection.')
                 ->print();
@@ -112,7 +110,7 @@ final class StripeInstallCommand extends Command
         }
 
         /** @var list<string>|false $lines */
-        $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        $lines = \file($envFile, \FILE_IGNORE_NEW_LINES | \FILE_SKIP_EMPTY_LINES);
         if (!$lines) {
             $this->cliLine()
                 ->warning('.env file is empty; skipping Stripe key injection.')
@@ -141,7 +139,7 @@ final class StripeInstallCommand extends Command
         foreach ($required as $key) {
             $found = false;
             foreach ($lines as $line) {
-                if (str_starts_with(trim($line), "$key=")) {
+                if (\str_starts_with(\trim($line), "$key=")) {
                     $found = true;
                     break;
                 }
@@ -171,30 +169,27 @@ final class StripeInstallCommand extends Command
                 'STRIPE_MAX_PAYLOAD_SIZE' => '# Maximum size (in bytes) for Stripe webhook payloads',
                 default => ''
             };
-            $append .= "$key=" . strtoupper($key) . "_VALUE $comment\n";
+            $append .= "$key=" . \strtoupper($key) . "_VALUE $comment\n";
         }
 
-        file_put_contents($envFile, "\n" . $append, FILE_APPEND);
+        \file_put_contents($envFile, "\n" . $append, \FILE_APPEND);
 
         $this->cliLine()
             ->add('✓ ', 'green', 'bold')
             ->add('Added missing Stripe keys to .env: ', 'white')
-            ->add(implode(', ', $missing), 'cyan')
+            ->add(\implode(', ', $missing), 'cyan')
             ->print();
     }
 
     /**
      * Exposed stripe paths.
-     *
-     * @param string $projectRoot
-     * @return void
      */
     private function exposeStripePaths(string $projectRoot): void
     {
-        $mlcFile = is_file("{$projectRoot}/config/auth.mlc")
+        $mlcFile = \is_file("{$projectRoot}/config/auth.mlc")
             ? "{$projectRoot}/config/auth.mlc"
             : "{$projectRoot}/config/app.mlc";
-        if (!is_file($mlcFile)) {
+        if (!\is_file($mlcFile)) {
             $this->cliLine()
                 ->warning('config/app.mlc not found; skipping public path injection.')
                 ->print();
@@ -202,7 +197,7 @@ final class StripeInstallCommand extends Command
         }
 
         /** @var list<string>|false $lines */
-        $lines = file($mlcFile, FILE_IGNORE_NEW_LINES);
+        $lines = \file($mlcFile, \FILE_IGNORE_NEW_LINES);
         if ($lines === false) {
             $this->cliLine()
                 ->warning('Failed to read config/app.mlc; skipping public path injection.')
@@ -214,7 +209,7 @@ final class StripeInstallCommand extends Command
         // 1) Find auth { … } block
         $authStart = null;
         foreach ($lines as $i => $line) {
-            if (preg_match('/^\s*auth\s*\{\s*$/', $line)) {
+            if (\preg_match('/^\s*auth\s*\{\s*$/', $line)) {
                 $authStart = $i;
                 break;
             }
@@ -228,9 +223,13 @@ final class StripeInstallCommand extends Command
         // find matching closing brace
         $depth = 1;
         $authEnd = null;
-        for ($i = $authStart + 1, $n = count($lines); $i < $n; $i++) {
-            if (strpos($lines[$i], '{') !== false)  $depth++;
-            if (strpos($lines[$i], '}') !== false)  $depth--;
+        for ($i = $authStart + 1, $n = \count($lines); $i < $n; $i++) {
+            if (\strpos($lines[$i], '{') !== false) {
+                $depth++;
+            }
+            if (\strpos($lines[$i], '}') !== false) {
+                $depth--;
+            }
             if ($depth === 0) {
                 $authEnd = $i;
                 break;
@@ -244,10 +243,10 @@ final class StripeInstallCommand extends Command
         }
 
         // 2) Extract inner block lines
-        $blockLines = array_slice($lines, $authStart + 1, $authEnd - $authStart - 1);
+        $blockLines = \array_slice($lines, $authStart + 1, $authEnd - $authStart - 1);
 
         // 3) Detect child-indent (default to 4 spaces)
-        preg_match('/^(\s*)\S/', $blockLines[0] ?? '', $m);
+        \preg_match('/^(\s*)\S/', $blockLines[0] ?? '', $m);
         $indent = $m[1] ?? '    ';
 
         // 4) Locate existing public_paths array (inline or multiline)
@@ -261,11 +260,11 @@ final class StripeInstallCommand extends Command
             // inline form: public_paths = ["/a","/b"]
             if (
                 $listStart === null &&
-                preg_match('/^\s*public_paths\s*=\s*\[\s*(.*?)\s*\]\s*$/', $l, $m2)
+                \preg_match('/^\s*public_paths\s*=\s*\[\s*(.*?)\s*\]\s*$/', $l, $m2)
             ) {
                 $listStart = $j;
                 $listEnd   = $j;
-                preg_match_all('/"([^"]*)"/', $m2[1], $m3);
+                \preg_match_all('/"([^"]*)"/', $m2[1], $m3);
                 $exist = $m3[1];
                 break;
             }
@@ -273,7 +272,7 @@ final class StripeInstallCommand extends Command
             // multiline start: public_paths = [
             if (
                 $listStart === null &&
-                preg_match('/^\s*public_paths\s*=\s*\[\s*$/', $l)
+                \preg_match('/^\s*public_paths\s*=\s*\[\s*$/', $l)
             ) {
                 $listStart = $j;
                 $inMulti   = true;
@@ -282,23 +281,23 @@ final class StripeInstallCommand extends Command
 
             // inside multiline
             if ($inMulti) {
-                if (preg_match('/^\s*\]\s*$/', $l)) {
+                if (\preg_match('/^\s*\]\s*$/', $l)) {
                     $listEnd = $j;
                     break;
                 }
-                if (preg_match('/"([^"]*)"/', $l, $m4)) {
+                if (\preg_match('/"([^"]*)"/', $l, $m4)) {
                     $exist[] = $m4[1];
                 }
             }
         }
 
         // 5) Merge & dedupe
-        $merged = array_values(array_unique(array_merge($exist, $toAdd)));
+        $merged = \array_values(\array_unique(\array_merge($exist, $toAdd)));
 
         // 6) Build the new block in "public_paths = [ … ]" style
         $newBlock = [];
         $newBlock[] = $indent . 'public_paths = [';
-        $lastIndex  = count($merged) - 1;
+        $lastIndex  = \count($merged) - 1;
         foreach ($merged as $idx => $p) {
             $comma = $idx < $lastIndex ? ',' : '';
             $newBlock[] = $indent . '  "' . $p . '"' . $comma;
@@ -307,9 +306,9 @@ final class StripeInstallCommand extends Command
 
         // 7) Splice into blockLines (replace or insert)
         if ($listStart !== null && $listEnd !== null) {
-            array_splice($blockLines, $listStart, $listEnd - $listStart + 1, $newBlock);
+            \array_splice($blockLines, $listStart, $listEnd - $listStart + 1, $newBlock);
         } else {
-            array_splice($blockLines, 0, 0, $newBlock);
+            \array_splice($blockLines, 0, 0, $newBlock);
         }
 
         // 8) Reassemble full file
@@ -325,11 +324,11 @@ final class StripeInstallCommand extends Command
         // closing brace
         $out[] = $lines[$authEnd];
         // remainder
-        for ($i = $authEnd + 1, $n = count($lines); $i < $n; $i++) {
+        for ($i = $authEnd + 1, $n = \count($lines); $i < $n; $i++) {
             $out[] = $lines[$i];
         }
 
-        file_put_contents($mlcFile, implode("\n", $out) . "\n");
+        \file_put_contents($mlcFile, \implode("\n", $out) . "\n");
 
         $this->cliLine()
             ->add('✓ ', 'green', 'bold')
@@ -342,13 +341,11 @@ final class StripeInstallCommand extends Command
     /**
      * Make sure config/app.mlc contains a stripe { … } section
      * with endpoint_secrets, tolerance, default_ttl and test_mode.
-     *
-     * @param string $projectRoot
      */
     private function addStripeConfig(string $projectRoot): void
     {
         $mlcFile = "{$projectRoot}/config/app.mlc";
-        if (!is_file($mlcFile)) {
+        if (!\is_file($mlcFile)) {
             $this->cliLine()
                 ->warning('config/app.mlc not found; skipping stripe section injection.')
                 ->print();
@@ -356,7 +353,7 @@ final class StripeInstallCommand extends Command
         }
 
         /** @var list<string>|false $lines */
-        $lines = file($mlcFile, FILE_IGNORE_NEW_LINES);
+        $lines = \file($mlcFile, \FILE_IGNORE_NEW_LINES);
         if ($lines === false) {
             $this->cliLine()
                 ->warning('Failed to read config/app.mlc; skipping stripe section injection.')
@@ -370,13 +367,17 @@ final class StripeInstallCommand extends Command
         $stripeStart = null;
         $stripeEnd   = null;
         foreach ($lines as $i => $line) {
-            if (preg_match('/^\s*stripe\s*\{\s*$/', $line)) {
+            if (\preg_match('/^\s*stripe\s*\{\s*$/', $line)) {
                 $stripeStart = $i;
                 // walk to matching }
                 $depth = 1;
-                for ($j = $i + 1, $n = count($lines); $j < $n; $j++) {
-                    if (strpos($lines[$j], '{') !== false) $depth++;
-                    if (strpos($lines[$j], '}') !== false) $depth--;
+                for ($j = $i + 1, $n = \count($lines); $j < $n; $j++) {
+                    if (\strpos($lines[$j], '{') !== false) {
+                        $depth++;
+                    }
+                    if (\strpos($lines[$j], '}') !== false) {
+                        $depth--;
+                    }
                     if ($depth === 0) {
                         $stripeEnd = $j;
                         break;
@@ -390,8 +391,8 @@ final class StripeInstallCommand extends Command
         // 2) Existing child-indent or default four spaces
         // -----------------------------------------------------------------
         $indent = '    ';
-        if ($stripeStart !== null && $stripeStart + 1 < count($lines)) {
-            if (preg_match('/^(\s+)\S/', $lines[$stripeStart + 1], $m)) {
+        if ($stripeStart !== null && $stripeStart + 1 < \count($lines)) {
+            if (\preg_match('/^(\s+)\S/', $lines[$stripeStart + 1], $m)) {
                 $indent = $m[1];
             }
         }
@@ -411,8 +412,8 @@ final class StripeInstallCommand extends Command
         if ($stripeStart !== null) {
             // scan the existing block for key = value pairs
             for ($k = $stripeStart + 1; $k < $stripeEnd; $k++) {
-                if (preg_match('/^\s*([A-Za-z0-9_]+)\s*=\s*(.+)$/', $lines[$k], $m)) {
-                    $existing[$m[1]] = trim($m[2]);
+                if (\preg_match('/^\s*([A-Za-z0-9_]+)\s*=\s*(.+)$/', $lines[$k], $m)) {
+                    $existing[$m[1]] = \trim($m[2]);
                 }
             }
         }
@@ -438,17 +439,21 @@ final class StripeInstallCommand extends Command
         // -----------------------------------------------------------------
         if ($stripeStart !== null && $stripeEnd !== null) {
             // replace old block
-            array_splice($lines, $stripeStart, $stripeEnd - $stripeStart + 1, $block);
+            \array_splice($lines, $stripeStart, $stripeEnd - $stripeStart + 1, $block);
         } else {
             // append after auth { … } or at end of file
-            $insertAt = count($lines);
+            $insertAt = \count($lines);
             foreach ($lines as $i => $line) {
-                if (preg_match('/^\s*auth\s*\{\s*$/', $line)) {
+                if (\preg_match('/^\s*auth\s*\{\s*$/', $line)) {
                     // jump to its closing brace
                     $d = 1;
-                    for ($j = $i + 1; $j < count($lines); $j++) {
-                        if (strpos($lines[$j], '{') !== false) $d++;
-                        if (strpos($lines[$j], '}') !== false) $d--;
+                    for ($j = $i + 1; $j < \count($lines); $j++) {
+                        if (\strpos($lines[$j], '{') !== false) {
+                            $d++;
+                        }
+                        if (\strpos($lines[$j], '}') !== false) {
+                            $d--;
+                        }
                         if ($d === 0) {
                             $insertAt = $j + 1;
                             break;
@@ -457,10 +462,10 @@ final class StripeInstallCommand extends Command
                     break;
                 }
             }
-            array_splice($lines, $insertAt, 0, array_merge([''], $block)); // blank line before
+            \array_splice($lines, $insertAt, 0, \array_merge([''], $block)); // blank line before
         }
 
-        file_put_contents($mlcFile, implode("\n", $lines) . "\n");
+        \file_put_contents($mlcFile, \implode("\n", $lines) . "\n");
 
         $this->cliLine()
             ->add('✓ ', 'green', 'bold')
@@ -472,13 +477,11 @@ final class StripeInstallCommand extends Command
 
     /**
      * Add MonkeysLegion\Stripe\Provider\StripeServiceProvider to composer.json providers section
-     *
-     * @param string $projectRoot
      */
     private function addServiceProviderToComposer(string $projectRoot): void
     {
         $composerFile = "{$projectRoot}/composer.json";
-        if (!is_file($composerFile)) {
+        if (!\is_file($composerFile)) {
             $this->cliLine()
                 ->warning('composer.json not found; cannot add StripeServiceProvider.')
                 ->print();
@@ -486,17 +489,17 @@ final class StripeInstallCommand extends Command
         }
 
         // Read the composer.json file
-        $json = file_get_contents($composerFile);
+        $json = \file_get_contents($composerFile);
         if ($json === false) {
             $this->cliLine()
                 ->warning('Failed to read composer.json; cannot add StripeServiceProvider.')
                 ->print();
             return;
         }
-        $composerData = json_decode($json, true);
-        if ($composerData === null || !is_array($composerData)) {
+        $composerData = \json_decode($json, true);
+        if ($composerData === null || !\is_array($composerData)) {
             $this->cliLine()
-                ->warning('Failed to parse composer.json: ' . json_last_error_msg())
+                ->warning('Failed to parse composer.json: ' . \json_last_error_msg())
                 ->print();
             return;
         }
@@ -505,20 +508,20 @@ final class StripeInstallCommand extends Command
         $provider = 'MonkeysLegion\\Stripe\\Provider\\StripeServiceProvider';
 
         // Create nested structure if needed
-        if (!isset($composerData['extra']) || !is_array($composerData['extra'])) {
+        if (!isset($composerData['extra']) || !\is_array($composerData['extra'])) {
             $composerData['extra'] = [];
         }
 
-        if (!isset($composerData['extra']['monkeyslegion']) || !is_array($composerData['extra']['monkeyslegion'])) {
+        if (!isset($composerData['extra']['monkeyslegion']) || !\is_array($composerData['extra']['monkeyslegion'])) {
             $composerData['extra']['monkeyslegion'] = [];
         }
 
-        if (!isset($composerData['extra']['monkeyslegion']['providers']) || !is_array($composerData['extra']['monkeyslegion']['providers'])) {
+        if (!isset($composerData['extra']['monkeyslegion']['providers']) || !\is_array($composerData['extra']['monkeyslegion']['providers'])) {
             $composerData['extra']['monkeyslegion']['providers'] = [];
         }
 
         // Check if the provider is already in the list
-        if (in_array($provider, $composerData['extra']['monkeyslegion']['providers'])) {
+        if (\in_array($provider, $composerData['extra']['monkeyslegion']['providers'])) {
             $this->cliLine()
                 ->add('✓ ', 'green', 'bold')
                 ->add('StripeServiceProvider already registered in ', 'white')
@@ -531,8 +534,8 @@ final class StripeInstallCommand extends Command
         $composerData['extra']['monkeyslegion']['providers'][] = $provider;
 
         // Write back to composer.json with pretty formatting
-        $jsonOptions = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES;
-        file_put_contents($composerFile, json_encode($composerData, $jsonOptions) . "\n");
+        $jsonOptions = \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES;
+        \file_put_contents($composerFile, \json_encode($composerData, $jsonOptions) . "\n");
 
         $this->cliLine()
             ->add('✓ ', 'green', 'bold')
@@ -550,16 +553,16 @@ final class StripeInstallCommand extends Command
     {
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::SELF_FIRST
+            RecursiveIteratorIterator::SELF_FIRST,
         );
 
         /** @var \SplFileInfo $item */
         foreach ($iterator as $item) {
-            $relative = substr($item->getPathname(), strlen($source) + 1);
-            $target   = $dest . DIRECTORY_SEPARATOR . $relative;
+            $relative = \substr($item->getPathname(), \strlen($source) + 1);
+            $target   = $dest . \DIRECTORY_SEPARATOR . $relative;
 
             if ($item->isDir()) {
-                @mkdir($target, 0755, true);
+                @\mkdir($target, 0o755, true);
             } else {
                 $this->copyFile($item->getPathname(), $target);
             }
@@ -571,8 +574,8 @@ final class StripeInstallCommand extends Command
      */
     private function copyFile(string $from, string $to): void
     {
-        @mkdir(dirname($to), 0755, true);
-        copy($from, $to);
+        @\mkdir(\dirname($to), 0o755, true);
+        \copy($from, $to);
     }
 
     /**
@@ -581,12 +584,12 @@ final class StripeInstallCommand extends Command
      */
     private function shouldOverwrite(string $to, string $projectRoot): bool
     {
-        $overwrite = $this->confirm(str_replace($projectRoot . '/', '', $to) . ' exists, overwrite?', false);
+        $overwrite = $this->confirm(\str_replace($projectRoot . '/', '', $to) . ' exists, overwrite?', false);
         if (!$overwrite) {
             $this->cliLine()
                 ->add('↷ ', 'yellow')
                 ->add('Skipped ', 'gray')
-                ->add(str_replace($projectRoot . '/', '', $to), 'cyan')
+                ->add(\str_replace($projectRoot . '/', '', $to), 'cyan')
                 ->print();
         }
         return $overwrite;
@@ -596,12 +599,12 @@ final class StripeInstallCommand extends Command
      * Ask a yes/no question and return true for 'yes', false for 'no'.
      * Defaults to the provided value if no input is given.
      */
-    private function confirm(string $question, bool $default = false): bool
+    protected function confirm(string $question, bool $default = false): bool
     {
         $answer = $this->ask($question . ($default ? ' [Y/n]' : ' [y/N]'));
         if ($answer === '') {
             return $default;
         }
-        return in_array(strtolower($answer), ['y', 'yes'], true);
+        return \in_array(\strtolower($answer), ['y', 'yes'], true);
     }
 }

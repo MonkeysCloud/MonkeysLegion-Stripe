@@ -2,9 +2,9 @@
 
 namespace MonkeysLegion\Stripe\Tests\Integration\Storage;
 
-use MonkeysLegion\Stripe\Tests\TestCase;
-use MonkeysLegion\Stripe\Storage\Stores\SQLiteStore;
 use MonkeysLegion\Stripe\Storage\Stores\InMemoryStore;
+use MonkeysLegion\Stripe\Storage\Stores\SQLiteStore;
+use MonkeysLegion\Stripe\Tests\TestCase;
 
 class StorageImplementationsTest extends TestCase
 {
@@ -16,8 +16,12 @@ class StorageImplementationsTest extends TestCase
     {
         parent::setUp();
 
+        if (!\getenv('RUN_INTEGRATION_TESTS')) {
+            $this->markTestSkipped('Set RUN_INTEGRATION_TESTS=1 to run integration tests');
+        }
+
         // Create temporary SQLite database
-        $this->tmpDbFile = tempnam(sys_get_temp_dir(), 'test_idempotency_') . '.db';
+        $this->tmpDbFile = \tempnam(\sys_get_temp_dir(), 'test_idempotency_') . '.db';
         $this->sqliteStore = new SQLiteStore('idempotency_store', $this->tmpDbFile);
         $this->memoryStore = new InMemoryStore();
     }
@@ -27,8 +31,8 @@ class StorageImplementationsTest extends TestCase
         parent::tearDown();
 
         // Remove temp SQLite file if it exists
-        if (file_exists($this->tmpDbFile)) {
-            @unlink($this->tmpDbFile);
+        if (isset($this->tmpDbFile) && \file_exists($this->tmpDbFile)) {
+            @\unlink($this->tmpDbFile);
         }
     }
 
@@ -37,7 +41,7 @@ class StorageImplementationsTest extends TestCase
      */
     public function testStorageConsistency(): void
     {
-        $eventId = 'evt_' . uniqid();
+        $eventId = 'evt_' . \uniqid();
         $eventData = ['test' => 'data', 'amount' => 1000];
 
         // Test both implementations with the same operations
@@ -72,7 +76,7 @@ class StorageImplementationsTest extends TestCase
      */
     public function testSQLitePersistence(): void
     {
-        $eventId = 'evt_' . uniqid();
+        $eventId = 'evt_' . \uniqid();
 
         // Store an event
         $this->sqliteStore->markAsProcessed($eventId);
@@ -89,8 +93,8 @@ class StorageImplementationsTest extends TestCase
      */
     public function testExpiredEventsCleanup(): void
     {
-        $eventId1 = 'evt_' . uniqid();
-        $eventId2 = 'evt_' . uniqid();
+        $eventId1 = 'evt_' . \uniqid();
+        $eventId2 = 'evt_' . \uniqid();
 
         // Test both implementations
         foreach ([$this->sqliteStore, $this->memoryStore] as $store) {
@@ -99,7 +103,7 @@ class StorageImplementationsTest extends TestCase
             $store->markAsProcessed($eventId2); // No TTL
 
             // Wait for expiration
-            sleep(2);
+            \sleep(2);
 
             // Run cleanup
             $store->cleanupExpired();
@@ -123,7 +127,7 @@ class StorageImplementationsTest extends TestCase
 
         // Create 100 events
         for ($i = 0; $i < 100; $i++) {
-            $eventId = 'evt_' . uniqid();
+            $eventId = 'evt_' . \uniqid();
             $events[] = $eventId;
             $this->sqliteStore->markAsProcessed($eventId, null, ['index' => $i]);
         }

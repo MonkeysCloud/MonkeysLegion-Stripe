@@ -7,8 +7,8 @@ $_ENV['APP_ENV'] = 'testing';
 
 // Create SQLite database directory for testing
 $dbDir = __DIR__ . '/../database';
-if (!is_dir($dbDir)) {
-    mkdir($dbDir, 0755, true);
+if (!\is_dir($dbDir)) {
+    \mkdir($dbDir, 0o755, true);
 }
 
 // Initialize test environment

@@ -1,55 +1,86 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Storage;
 
-use MonkeysLegion\Logger\Contracts\MonkeysLoggerInterface;
-use MonkeysLegion\Query\QueryBuilder;
+use MonkeysLegion\Database\Contracts\ConnectionInterface;
+use MonkeysLegion\Logger\LoggerInterface;
 use MonkeysLegion\Stripe\Interface\IdempotencyStoreInterface;
 use MonkeysLegion\Stripe\Storage\Stores\InMemoryStore;
 use MonkeysLegion\Stripe\Storage\Stores\MySQLStore;
 use MonkeysLegion\Stripe\Storage\Stores\SQLiteStore;
 
+/**
+ * Composite idempotency store that selects the appropriate backend
+ * based on the application environment.
+ */
 class MemoryIdempotencyStore implements IdempotencyStoreInterface
 {
+    private ?ConnectionInterface $connection;
     private IdempotencyStoreInterface $store;
 
-    public function __construct(?QueryBuilder $queryBuilder = null, ?MonkeysLoggerInterface $logger = null, string $tableName = 'idempotency_store')
-    {
+    /**
+     * Expects a ConnectionInterface to exist — the Database package must be
+     * registered in the DI container before this provider runs.
+     */
+    public function __construct(
+        ?ConnectionInterface $connection = null,
+        ?LoggerInterface $logger = null,
+        string $tableName = 'idempotency_store',
+    ) {
+        $this->connection = $connection;
         $appEnv = $_ENV['APP_ENV'] ?? 'dev';
+
         $this->store = match ($appEnv) {
-            'prod', 'production' => $queryBuilder ? new MySQLStore($queryBuilder, $tableName, $logger) : throw new \RuntimeException('QueryBuilder is required for production environment'),
+            'prod', 'production' => new MySQLStore($connection, $tableName, $logger),
             'test', 'testing' => new SQLiteStore($tableName),
-            default => new InMemoryStore()
+            default => new InMemoryStore(),
         };
     }
 
-    public function useProdStore(QueryBuilder $queryBuilder, string $tableName = 'idempotency_store', ?MonkeysLoggerInterface $logger = null): void
+    /**
+     * Switch to MySQL-backed store at runtime.
+     */
+    public function useProdStore(string $tableName = 'idempotency_store', ?LoggerInterface $logger = null): void
     {
-        $this->store = new MySQLStore($queryBuilder, $tableName, $logger);
+        $this->store = new MySQLStore($this->connection, $tableName, $logger);
     }
 
+    /**
+     * Switch to SQLite-backed store at runtime.
+     */
     public function useLiteStore(string $tableName = 'idempotency_store'): void
     {
         $this->store = new SQLiteStore($tableName);
     }
 
+    /**
+     * Switch to in-memory store at runtime.
+     */
     public function useMemoStore(): void
     {
         $this->store = new InMemoryStore();
     }
 
+    /**
+     * Get the underlying store implementation.
+     */
     public function getStore(): IdempotencyStoreInterface
     {
         return $this->store;
     }
 
+    /**
+     * Set a custom store implementation.
+     */
     public function setStore(IdempotencyStoreInterface $store): void
     {
         $this->store = $store;
     }
 
     /**
-     * Check if an event ID has been processed
+     * {@inheritdoc}
      */
     public function isProcessed(string $eventId): bool
     {
@@ -57,11 +88,7 @@ class MemoryIdempotencyStore implements IdempotencyStoreInterface
     }
 
     /**
-     * Mark an event as processed with optional TTL
-     *
-     * @param string $eventId Stripe event ID
-     * @param int|null $ttl Time-to-live for the event
-     * @param array<string, mixed> $eventData Additional event data
+     * {@inheritdoc}
      */
     public function markAsProcessed(string $eventId, ?int $ttl = null, array $eventData = []): void
     {
@@ -69,7 +96,7 @@ class MemoryIdempotencyStore implements IdempotencyStoreInterface
     }
 
     /**
-     * Remove an event from the processed list
+     * {@inheritdoc}
      */
     public function removeEvent(string $eventId): void
     {
@@ -77,7 +104,7 @@ class MemoryIdempotencyStore implements IdempotencyStoreInterface
     }
 
     /**
-     * Clear all processed events
+     * {@inheritdoc}
      */
     public function clearAll(): void
     {
@@ -85,7 +112,7 @@ class MemoryIdempotencyStore implements IdempotencyStoreInterface
     }
 
     /**
-     * Clean up expired events
+     * {@inheritdoc}
      */
     public function cleanupExpired(): void
     {
@@ -93,9 +120,7 @@ class MemoryIdempotencyStore implements IdempotencyStoreInterface
     }
 
     /**
-     * Get all processed events (for demo/debugging purposes)
-     *
-     * @return array<int, mixed> List of processed events
+     * {@inheritdoc}
      */
     public function getAllEvents(): array
     {

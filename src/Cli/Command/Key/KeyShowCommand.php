@@ -18,7 +18,7 @@ final class KeyShowCommand extends Command
         'test'        => 'STRIPE_TEST_KEY',
         'publishable' => 'STRIPE_PUBLISHABLE_KEY',
         'webhook'     => 'STRIPE_WEBHOOK_SECRET',
-        'webhook_test' => 'STRIPE_WEBHOOK_SECRET_TEST'
+        'webhook_test' => 'STRIPE_WEBHOOK_SECRET_TEST',
     ];
 
     public function handle(): int
@@ -65,23 +65,25 @@ final class KeyShowCommand extends Command
 
     private function getEnvFile(string $stage): string
     {
-        $base = base_path() . '/.env';
+        $base = \base_path() . '/.env';
         return $stage === 'dev' ? $base : $base . '.' . $stage;
     }
 
     private function readKey(string $keyName, string $envFile): ?string
     {
-        if (!file_exists($envFile)) {
+        if (!\file_exists($envFile)) {
             return null;
         }
 
-        $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        $lines = \file($envFile, \FILE_IGNORE_NEW_LINES | \FILE_SKIP_EMPTY_LINES);
         foreach ($lines as $line) {
-            if (strpos(trim($line), '#') === 0) continue;
-            if (strpos($line, '=') !== false) {
-                [$k, $v] = explode('=', $line, 2);
-                if (trim($k) === $keyName) {
-                    return trim($v);
+            if (\strpos(\trim($line), '#') === 0) {
+                continue;
+            }
+            if (\strpos($line, '=') !== false) {
+                [$k, $v] = \explode('=', $line, 2);
+                if (\trim($k) === $keyName) {
+                    return \trim($v);
                 }
             }
         }
