@@ -19,6 +19,7 @@ use MonkeysLegion\Stripe\Client\{
     Customer,
     Invoice,
     PaymentMethod,
+    Payout,
     Product,
     PromotionCode,
     SetupIntentService,
@@ -33,6 +34,7 @@ use MonkeysLegion\Stripe\Interface\{
     CustomerInterface,
     InvoiceInterface,
     PaymentMethodInterface,
+    PayoutInterface,
     ProdcutInterface,
     PromotionCodeInterface,
     SetupIntentServiceInterface,
@@ -206,6 +208,14 @@ final class StripeServiceProvider extends AbstractServiceProvider
                 return new PromotionCode($clients, true, $logger);
             },
 
+            // ── Payout ─────────────────────────────────────────────
+            Payout::class => static function (ContainerInterface $c): Payout {
+                $clients = self::getStripeClients($c);
+                $logger = self::getLogger($c);
+
+                return new Payout($clients, true, $logger);
+            },
+
             // ── Interface Bindings ─────────────────────────────────
             StripeGatewayInterface::class => StripeGateway::class,
             CheckoutSessionInterface::class => CheckoutSession::class,
@@ -218,6 +228,7 @@ final class StripeServiceProvider extends AbstractServiceProvider
             PaymentMethodInterface::class => PaymentMethod::class,
             CouponInterface::class => Coupon::class,
             PromotionCodeInterface::class => PromotionCode::class,
+            PayoutInterface::class => Payout::class,
         ];
     }
 
@@ -251,6 +262,7 @@ final class StripeServiceProvider extends AbstractServiceProvider
             PaymentMethod::class,
             Coupon::class,
             PromotionCode::class,
+            Payout::class,
             StripeGatewayInterface::class,
             CheckoutSessionInterface::class,
             SubscriptionInterface::class,
@@ -262,6 +274,7 @@ final class StripeServiceProvider extends AbstractServiceProvider
             PaymentMethodInterface::class,
             CouponInterface::class,
             PromotionCodeInterface::class,
+            PayoutInterface::class,
         ];
     }
 
