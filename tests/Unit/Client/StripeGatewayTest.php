@@ -2,7 +2,7 @@
 
 namespace MonkeysLegion\Stripe\Tests\Unit\Client;
 
-use MonkeysLegion\Logger\Contracts\MonkeysLoggerInterface;
+use Psr\Log\NullLogger;
 use MonkeysLegion\Stripe\Tests\TestCase;
 use MonkeysLegion\Stripe\Client\StripeGateway;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -27,7 +27,7 @@ class StripeGatewayTest extends TestCase
     {
         parent::setUp();
 
-        $loggerMock = $this->createMock(MonkeysLoggerInterface::class);
+        $logger = new NullLogger();
 
         $this->paymentIntentServiceMock = $this->getMockBuilder(\Stripe\Service\PaymentIntentService::class)
             ->disableOriginalConstructor()
@@ -51,7 +51,7 @@ class StripeGatewayTest extends TestCase
             ]);
 
         $this->gateway = $this->getMockBuilder(StripeGateway::class)
-            ->setConstructorArgs([[1 => $this->stripeMock], true, $loggerMock])
+            ->setConstructorArgs([[1 => $this->stripeMock], true, $logger])
             ->onlyMethods(['getStripeClient'])
             ->getMock();
 

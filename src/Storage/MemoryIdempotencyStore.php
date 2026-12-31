@@ -1,31 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Storage;
 
-use MonkeysLegion\Logger\Contracts\MonkeysLoggerInterface;
-use MonkeysLegion\Query\QueryBuilder;
+use MonkeysLegion\Database\Contracts\ConnectionManagerInterface;
 use MonkeysLegion\Stripe\Interface\IdempotencyStoreInterface;
 use MonkeysLegion\Stripe\Storage\Stores\InMemoryStore;
 use MonkeysLegion\Stripe\Storage\Stores\MySQLStore;
 use MonkeysLegion\Stripe\Storage\Stores\SQLiteStore;
+use Psr\Log\LoggerInterface;
 
 class MemoryIdempotencyStore implements IdempotencyStoreInterface
 {
     private IdempotencyStoreInterface $store;
 
-    public function __construct(?QueryBuilder $queryBuilder = null, ?MonkeysLoggerInterface $logger = null, string $tableName = 'idempotency_store')
+    public function __construct(?ConnectionManagerInterface $manager = null, ?LoggerInterface $logger = null, string $tableName = 'idempotency_store')
     {
         $appEnv = $_ENV['APP_ENV'] ?? 'dev';
         $this->store = match ($appEnv) {
-            'prod', 'production' => $queryBuilder ? new MySQLStore($queryBuilder, $tableName, $logger) : throw new \RuntimeException('QueryBuilder is required for production environment'),
+            'prod', 'production' => $manager ? new MySQLStore($manager, $tableName, $logger) : throw new \RuntimeException('A connection manager is required for production webhook storage.'),
             'test', 'testing' => new SQLiteStore($tableName),
             default => new InMemoryStore()
         };
     }
 
-    public function useProdStore(QueryBuilder $queryBuilder, string $tableName = 'idempotency_store', ?MonkeysLoggerInterface $logger = null): void
+    public function useProdStore(ConnectionManagerInterface $manager, string $tableName = 'idempotency_store', ?LoggerInterface $logger = null): void
     {
-        $this->store = new MySQLStore($queryBuilder, $tableName, $logger);
+        $this->store = new MySQLStore($manager, $tableName, $logger);
     }
 
     public function useLiteStore(string $tableName = 'idempotency_store'): void

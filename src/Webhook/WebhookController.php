@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Webhook;
 
-use MonkeysLegion\Logger\Contracts\MonkeysLoggerInterface;
 use MonkeysLegion\Stripe\Controller\Controller;
 use MonkeysLegion\Stripe\Enum\Stages;
 use MonkeysLegion\Stripe\Exceptions\EventAlreadyProcessedException;
 use MonkeysLegion\Stripe\Middleware\WebhookMiddleware;
 use MonkeysLegion\Stripe\Service\ServiceContainer;
 use MonkeysLegion\Stripe\Storage\MemoryIdempotencyStore;
+use Psr\Log\LoggerInterface;
 use Stripe\Exception\ApiConnectionException;
 use Stripe\Exception\ApiErrorException;
 use Stripe\Exception\RateLimitException;
@@ -27,23 +29,22 @@ class WebhookController extends Controller
      *
      * @param WebhookMiddleware $webhookMiddleware Middleware for handling webhook verification
      * @param MemoryIdempotencyStore $idempotencyStore Store for idempotency checks
-     * @param ServiceContainer $c Service container for dependency injection
+     * @param array<string, mixed>|ServiceContainer $c Stripe configuration or legacy container
      */
     public function __construct(
         private WebhookMiddleware $webhookMiddleware,
         private MemoryIdempotencyStore $idempotencyStore,
-        ServiceContainer $c,
-        private ?MonkeysLoggerInterface $logger = null
+        array|ServiceContainer $c,
+        private ?LoggerInterface $logger = null
     ) {
         // Set the app stage
         $this->stage = $this->webhookMiddleware->getStage();
 
-        // Set configurations from service container
-        $config = $c->getConfig('stripe');
-        $this->timeout = is_numeric($config['timeout']) ? (int)$config['timeout'] : $this->timeout;
-        $this->retries = is_numeric($config['webhook_retries']) ? (int)$config['webhook_retries'] : $this->retries;
-        $this->backoff = isset($config['backoff']) && is_numeric($config['backoff']) ? (int)$config['backoff'] : $this->backoff;
-        $this->maxPayloadSize = is_numeric($config['max_payload_size']) ? (int)$config['max_payload_size'] : $this->maxPayloadSize;
+        $config = $c instanceof ServiceContainer ? $c->getConfig('stripe') : $c;
+        $this->timeout = is_numeric($config['timeout'] ?? null) ? (int) $config['timeout'] : $this->timeout;
+        $this->retries = is_numeric($config['webhook_retries'] ?? null) ? (int) $config['webhook_retries'] : $this->retries;
+        $this->backoff = is_numeric($config['backoff'] ?? null) ? (int) $config['backoff'] : $this->backoff;
+        $this->maxPayloadSize = is_numeric($config['max_payload_size'] ?? null) ? (int) $config['max_payload_size'] : $this->maxPayloadSize;
     }
 
     /**
@@ -112,7 +113,7 @@ class WebhookController extends Controller
     public function handle(string $payload, string $sigHeader, callable $callback): mixed
     {
         $this->payload_check($payload);
-        $this->logger?->smartLog("WebhookController: Received payload for processing.", [
+        $this->logger?->debug("WebhookController: Received payload for processing.", [
             'payload_length' => strlen($payload),
             'sig_header' => $sigHeader,
             'stage' => $this->stage->value
@@ -125,16 +126,16 @@ class WebhookController extends Controller
             try {
                 // Use timeout if pcntl is available, regardless of stage
                 if (function_exists('pcntl_fork')) {
-                    $this->logger?->smartLog("WebhookController: Using timeout for stage {$this->stage->value}");
+                    $this->logger?->debug("WebhookController: Using timeout for stage {$this->stage->value}");
                     $result = $this->executeWithTimeout(function () use ($payload, $sigHeader) {
                         return $this->webhookMiddleware->verifyAndProcess($payload, $sigHeader);
                     }, $this->timeout);
                 } else {
-                    $this->logger?->smartLog("WebhookController: No timeout (pcntl not available) for stage {$this->stage->value}");
+                    $this->logger?->debug("WebhookController: No timeout (pcntl not available) for stage {$this->stage->value}");
                     $result = $this->webhookMiddleware->verifyAndProcess($payload, $sigHeader);
                 }
 
-                $this->logger?->smartLog("WebhookController: Event data verified successfully.");
+                $this->logger?->debug("WebhookController: Event data verified successfully.");
 
                 // Pass event data to callback
                 return $callback($result);
@@ -153,11 +154,11 @@ class WebhookController extends Controller
                     ]);
 
                     if ($this->shouldUseBackoff()) {
-                        $this->logger?->smartLog("Retrying in {$this->backoff} seconds...");
+                        $this->logger?->debug("Retrying in {$this->backoff} seconds...");
                         sleep($this->backoff);
                         $this->backoff += 60; // Increment backoff time
                     } else {
-                        $this->logger?->smartLog("Retrying instantly (no backoff for stage {$this->stage->value})...");
+                        $this->logger?->debug("Retrying instantly (no backoff for stage {$this->stage->value})...");
                         // No sleep for test stage - instant retry
                     }
 

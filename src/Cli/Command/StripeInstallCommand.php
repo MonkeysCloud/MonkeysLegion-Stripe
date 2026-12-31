@@ -581,7 +581,7 @@ final class StripeInstallCommand extends Command
      */
     private function shouldOverwrite(string $to, string $projectRoot): bool
     {
-        $overwrite = $this->confirm(str_replace($projectRoot . '/', '', $to) . ' exists, overwrite?', false);
+        $overwrite = $this->confirmOverwrite(str_replace($projectRoot . '/', '', $to) . ' exists, overwrite?', false);
         if (!$overwrite) {
             $this->cliLine()
                 ->add('↷ ', 'yellow')
@@ -596,7 +596,7 @@ final class StripeInstallCommand extends Command
      * Ask a yes/no question and return true for 'yes', false for 'no'.
      * Defaults to the provided value if no input is given.
      */
-    private function confirm(string $question, bool $default = false): bool
+    private function confirmOverwrite(string $question, bool $default = false): bool
     {
         $answer = $this->ask($question . ($default ? ' [Y/n]' : ' [y/N]'));
         if ($answer === '') {
