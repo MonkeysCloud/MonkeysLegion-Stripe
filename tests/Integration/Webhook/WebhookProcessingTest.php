@@ -8,7 +8,6 @@ use MonkeysLegion\Stripe\Tests\TestCase;
 use MonkeysLegion\Stripe\Webhook\WebhookController;
 use MonkeysLegion\Stripe\Middleware\WebhookMiddleware;
 use MonkeysLegion\Stripe\Storage\MemoryIdempotencyStore;
-use MonkeysLegion\Stripe\Service\ServiceContainer;
 use MonkeysLegion\Stripe\Storage\Stores\SQLiteStore;
 
 class WebhookProcessingTest extends TestCase
@@ -21,30 +20,13 @@ class WebhookProcessingTest extends TestCase
     {
         parent::setUp();
 
-        // Skip if pcntl not available (Windows, etc)
-        if (!function_exists('pcntl_fork')) {
-            $this->markTestSkipped('PCNTL extension not available, skipping integration test');
-        }
-
         $this->webhookSecret = 'whsec_test_12345';
 
         // Create temp SQLite file
-        $this->tmpDbFile = tempnam(sys_get_temp_dir(), 'test_idempotency_') . '.db';
+        $this->tmpDbFile = tempnam(sys_get_temp_dir(), 'test_idempotency_');
         $store = new SQLiteStore('idempotency_store', $this->tmpDbFile);
         $idempotencyStore = new MemoryIdempotencyStore();
         $idempotencyStore->setStore($store);
-
-        // Create config container
-        $container = ServiceContainer::getInstance();
-        $container->setConfig([
-            'webhook_secret_test' => $this->webhookSecret,
-            'webhook_secret' => 'whsec_live_fake',
-            'timeout' => 2, // Short timeout for testing
-            'webhook_retries' => 1,
-            'webhook_tolerance' => 300,
-            'max_payload_size' => 128 * 1024,
-            'backoff' => 1
-        ], 'stripe');
 
         // Create middleware with real components
         $webhookMiddleware = new WebhookMiddleware(
@@ -62,8 +44,8 @@ class WebhookProcessingTest extends TestCase
         $this->webhookController = new WebhookController(
             $webhookMiddleware,
             $idempotencyStore,
-            $container,
-            $this->createMockLogger()
+            ['timeout' => 2, 'webhook_retries' => 1],
+            $this->nullLogger()
         );
     }
 
@@ -79,44 +61,18 @@ class WebhookProcessingTest extends TestCase
 
     public function testWebhookProcessingEndToEnd(): void
     {
-        // This is a simulated test that won't actually verify with Stripe
-        // but will test our webhook processing logic end-to-end
-
         $payload = $this->getTestWebhookPayload();
-
-        // Generate a proper signature that would work if our secret was registered with Stripe
         $signature = $this->getTestSignatureHeader($payload, $this->webhookSecret);
 
-        // The actual verification will fail since we're not using real Stripe events
-        // but we want to test the rest of our processing logic
+        $result = $this->webhookController->handle($payload, $signature, fn (array $event) => $event['type']);
 
-        try {
-            $result = $this->webhookController->handle($payload, $signature, function ($data) {
-                // Simulate processing
-                return ['processed' => true, 'event_type' => $data['type'] ?? 'unknown'];
-            });
-
-            // If we get here, the signature verification was mocked or bypassed
-            $this->assertArrayHasKey('processed', $result);
-            $this->assertTrue($result['processed']);
-            $this->assertEquals('charge.succeeded', $result['event_type']);
-        } catch (\Exception $e) {
-            // If this is a signature verification exception, it's expected
-            // since we're not using real Stripe events
-            if (strpos($e->getMessage(), 'signature verification') !== false) {
-                $this->markTestSkipped('Signature verification failed as expected in simulated test');
-            } else {
-                throw $e; // Re-throw unexpected exceptions
-            }
-        }
+        self::assertSame('charge.succeeded', $result);
     }
 
     public function testIdempotency(): void
     {
         $payload = $this->getTestWebhookPayload();
         $header = $this->getTestSignatureHeader($payload, $this->webhookSecret);
-        $eventData = json_decode($payload, true);
-        $eventId = $eventData['id'];
 
         $this->webhookController->handle($payload, $header, function () {
             return true;

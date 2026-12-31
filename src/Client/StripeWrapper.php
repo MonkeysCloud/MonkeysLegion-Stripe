@@ -1,8 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Client;
 
-use MonkeysLegion\Logger\Contracts\MonkeysLoggerInterface;
+use Psr\Log\LoggerInterface;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
 use RuntimeException;
@@ -12,16 +14,16 @@ abstract class StripeWrapper
     protected ?StripeClient $stripe;
     protected array $stripeClients;
     protected bool $test_mode = true;
-    private ?MonkeysLoggerInterface $logger;
+    private ?LoggerInterface $logger;
 
-    public function __construct(array $stripeClients = [], bool $test_mode = true, ?MonkeysLoggerInterface $logger = null)
+    public function __construct(array $stripeClients = [], bool $test_mode = true, ?LoggerInterface $logger = null)
     {
         $this->stripeClients = $stripeClients;
         $this->setTestMode($test_mode);
         $this->logger = $logger;
     }
 
-    public function setLogger(MonkeysLoggerInterface $logger): void
+    public function setLogger(LoggerInterface $logger): void
     {
         $this->logger = $logger;
     }

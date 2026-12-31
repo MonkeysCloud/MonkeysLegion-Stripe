@@ -1,54 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace MonkeysLegion\Stripe\Tests;
 
-use MonkeysLegion\Logger\Contracts\MonkeysLoggerInterface;
 use PHPUnit\Framework\TestCase as PHPUnitTestCase;
-use MonkeysLegion\Stripe\Service\ServiceContainer;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 abstract class TestCase extends PHPUnitTestCase
 {
-    /** @var ServiceContainer|\PHPUnit\Framework\MockObject\MockObject */
-    protected $mockContainer;
-
-    protected function setUp(): void
+    protected function nullLogger(): LoggerInterface
     {
-        parent::setUp();
-        $this->mockContainer = $this->createMockContainer();
-    }
-
-    protected function createMockContainer(): ServiceContainer
-    {
-        $config = [
-            'secret_key' => $_ENV['STRIPE_SECRET_KEY'] ?? 'sk_test_1234',
-            'test_key' => $_ENV['STRIPE_SECRET_KEY'] ?? 'sk_test_1234',
-            'publishable_key' => $_ENV['STRIPE_PUBLISHABLE_KEY'] ?? 'pk_test_1234',
-            'webhook_secret' => 'whsec_prod_fake',
-            'webhook_secret_test' => 'whsec_test_12345',
-            'api_version' => '2025-04-30',
-            'currency' => 'usd',
-            'currency_limit' => 100000,
-            'webhook_tolerance' => 20,
-            'webhook_default_ttl' => 172800,
-            'timeout' => 5,
-            'webhook_retries' => 2,
-            'max_payload_size' => 128 * 1024,
-            'backoff' => 1,
-        ];
-
-        $container = $this->getMockBuilder(ServiceContainer::class)
-            ->disableOriginalConstructor()
-            ->getMock();
-
-        $container->method('getConfig')
-            ->willReturnCallback(fn($key) => $config[$key] ?? null);
-
-        return $container;
-    }
-
-    protected function createMockLogger(): MonkeysLoggerInterface
-    {
-        return $this->getMockBuilder(MonkeysLoggerInterface::class)->getMock();
+        return new NullLogger();
     }
 
     protected function getTestWebhookPayload(): string

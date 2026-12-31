@@ -54,8 +54,8 @@ php vendor/bin/key-helper webhook:test
 ## Requirements
 
 - PHP 8.4 or higher
-- MonkeysLegion Core ^1.0
-- MonkeysLegion DI ^1.0 (`composer require monkeyscloud/monkeyslegion-di`)
+- MonkeysLegion 2.4+ with Database and Query 2.2+
+- PDO MySQL for production webhook idempotency; PDO SQLite for tests
 - Stripe PHP SDK ^17.3
 
 ## Environment Awareness
@@ -395,39 +395,23 @@ The key-helper safely manages environment files with these features:
 
 ## Service Registration
 
-### Registration
-(In Your app.php)
+MonkeysLegion 2.4+ discovers the provider automatically. Resolve services from the application container; no manual registration is required. Production idempotency uses the application's configured MySQL connection, not a separate Stripe `database.php`. Custom loggers must implement PSR-3 `LoggerInterface`.
 
-register the service provider by:
-Install DI package via Composer:
+For an explicitly managed standalone container, add the provider definitions:
 
-```bash
-composer require monkeyscloud/monkeyslegion-stripe
 ```php
 use MonkeysLegion\DI\ContainerBuilder;
 use MonkeysLegion\Stripe\Provider\StripeServiceProvider;
+use MonkeysLegion\Stripe\Client\StripeGateway;
 
-// Create a new container builder instance
-$containerBuilder = new ContainerBuilder();
-
-// Register the Stripe service provider
-StripeServiceProvider::register($containerBuilder);
-
-// Build the container
-$container = $containerBuilder->build();
-
-// Globalize it
-define('ML_CONTAINER', $container);
-
-// Get Stripe services using class names
-$stripeClient = ML_CONTAINER->get(\Stripe\StripeClient::class);
-$stripeGateway = ML_CONTAINER->get(\MonkeysLegion\Stripe\Client\StripeGateway::class);
-$checkoutSession = ML_CONTAINER->get(\MonkeysLegion\Stripe\Client\CheckoutSession::class);
-$subscription = ML_CONTAINER->get(\MonkeysLegion\Stripe\Client\Subscription::class);
-$product = ML_CONTAINER->get(\MonkeysLegion\Stripe\Client\Product::class);
-$setupIntentService = ML_CONTAINER->get(\MonkeysLegion\Stripe\Client\SetupIntentService::class);
-$webhookController = ML_CONTAINER->get(\MonkeysLegion\Stripe\Webhook\WebhookController::class);
+$container = (new ContainerBuilder())
+    ->addDefinitions((new StripeServiceProvider($projectRoot))->getDefinitions())
+    ->build();
+$stripeGateway = $container->get(StripeGateway::class);
 ```
+
+In production, standalone containers must also bind `ConnectionManagerInterface` to their MySQL connection manager.
+
 ### Test Mode Management
 
 All client services support switching between test and live modes:

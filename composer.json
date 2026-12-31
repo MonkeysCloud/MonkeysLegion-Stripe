@@ -21,12 +21,15 @@
   ],
   "require": {
     "php": "^8.4",
-    "guzzlehttp/psr7": "^2.7",
-    "monkeyscloud/monkeyslegion-cli": "^1.0",
-    "monkeyscloud/monkeyslegion-core": "^1.0",
-    "monkeyscloud/monkeyslegion-http-client": "^1.0",
-    "monkeyscloud/monkeyslegion-query": "^1.0",
+    "monkeyscloud/monkeyslegion-cli": "^2.10",
+    "monkeyscloud/monkeyslegion-contracts": "^2.1",
+    "monkeyscloud/monkeyslegion-core": "^2.1",
+    "monkeyscloud/monkeyslegion-database": "^2.2",
+    "monkeyscloud/monkeyslegion-http-client": "^1.1",
+    "monkeyscloud/monkeyslegion-query": "^2.2",
+    "psr/container": "^2.0",
     "psr/http-client": "^1.0",
+    "psr/log": "^3.0",
     "stripe/stripe-php": "^17.3"
   },
   "autoload": {
@@ -48,7 +51,6 @@
   },
   "extra": {
     "monkeyslegion": {
-      "service-provider": "MonkeysLegion\\\\Stripe\\\\Provider\\\\StripeServiceProvider",
       "providers": [
         "MonkeysLegion\\Stripe\\Provider\\StripeServiceProvider"
       ]
@@ -58,12 +60,18 @@
     }
   },
   "suggest": {
-    "ext-curl": "Needed for the default HTTP client used by stripe/stripe-php.",
+    "ext-pdo_mysql": "Required for production MySQL webhook idempotency storage.",
+    "ext-pdo_sqlite": "Required for SQLite webhook idempotency storage.",
     "guzzlehttp/guzzle": "If you prefer Guzzle as your PSR-18 HTTP client implementation."
   },
-  "minimum-stability": "dev",
+  "minimum-stability": "stable",
   "prefer-stable": true,
   "require-dev": {
+    "ext-pdo_sqlite": "*",
+    "monkeyscloud/monkeyslegion-di": "^2.1",
     "phpunit/phpunit": "^12.3"
+  },
+  "scripts": {
+    "test": "phpunit"
   }
 }
